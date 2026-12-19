@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sohum Balsara · Software Engineer</title>
+  <meta name="description" content="Sohum Balsara is a software engineer in Boston studying Computer Science and Finance at Northeastern University. DevOps at Wolters Kluwer, founding engineer at Orixion, founder of Burrow Housing.">
+  <meta name="theme-color" content="#04070f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2304070f'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Arial' font-weight='900' font-style='italic' font-size='15' fill='%233f9bff'%3ESB%3C/text%3E%3C/svg%3E">
+  <script>
+    // Live WebGL only on wide screens with motion allowed. Everything else gets rendered stills.
+    if (!matchMedia('(max-width: 767px), (prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('live');
+  </script>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+
+  <main id="top">
+    <section class="cover cover--hero" id="intro" data-shot="hero">
+      <a class="wordmark" href="#top" aria-label="Sohum Balsara, back to top"><span>Sohum</span><span>Balsara</span></a>
+      <picture class="frame">
+        <source media="(min-width: 768px)" srcset="/frames/hero-wide.webp">
+        <img src="/frames/hero.webp" alt="" width="1080" height="1350">
+      </picture>
+      <div class="title">
+        <h1>Sohum Balsara<br>Software Engineer</h1>
+        <p class="dateline">Boston<br>2026</p>
+      </div>
+      <div class="body body--left">
+        <p class="lede">I study Computer Science and Finance at Northeastern and build software for a living: CI/CD at Wolters Kluwer, AI products at Orixion, and Burrow Housing, the student housing platform I co-founded.</p>
+        <nav class="jump" aria-label="Sections">
+          <a href="#projects">Projects</a>
+          <a href="#experience">Experience</a>
+          <a href="#leadership">Leadership</a>
+          <a href="#contact">Contact</a>
+        </nav>
+      </div>
+      <p class="strip"><a href="https://github.com/sbalsara05">github.com/sbalsara05</a><span>Portfolio · CS + Finance · Northeastern</span></p>
+    </section>
+
+    <section class="cover" id="projects" data-shot="projects">
+      <a class="wordmark" href="#top" aria-hidden="true" tabindex="-1"><span>Sohum</span><span>Balsara</span></a>
+      <picture class="frame">
+        <source media="(min-width: 768px)" srcset="/frames/projects-wide.webp">
+        <img src="/frames/projects.webp" alt="" width="1080" height="1350" loading="lazy">
+      </picture>
+      <div class="title">
+        <h2>Projects</h2>
+        <p class="dateline">June and July<br>2026</p>
+      </div>
+      <div class="body body--right">
+        <article>
+          <h3><a href="https://github.com/sbalsara05/formula-function">Formula Function</a></h3>
+          <p class="meta">Solo build · June 2026</p>
+          <p>A motorsport analytics platform for F1, F2 and F3. It reconstructs driver telemetry (steering, brake, throttle, speed and racing line) from onboard video with a custom computer vision pipeline in Python and OpenCV.</p>
+          <p>Next.js frontend with driver, team, venue and lap-comparison pages. FastAPI backend seeded with Jolpica and OpenF1 data through Supabase, deployed on every push to main.</p>
+        </article>
+        <article>
+          <h3><a href="https://github.com/shourya0523/DICOM">Federated DICOM Search</a></h3>
+          <p class="meta">Red Hat healthcare hackathon · July 2026</p>
+          <p>A zero-trust federated search platform that lets researchers find de-identified medical imaging across 3 simulated hospital nodes without centralizing PHI.</p>
+          <p>I integrated single sign-on, wrote client-side code, and architected the JWT authentication and role-based authorization that enforce each hospital's own access rules.</p>
+        </article>
+      </div>
+      <p class="strip" aria-hidden="true"><span></span><span>Portfolio · CS + Finance · Northeastern</span></p>
+    </section>
+
+    <section class="cover" id="experience" data-shot="experience">
+      <a class="wordmark" href="#top" aria-hidden="true" tabindex="-1"><span>Sohum</span><span>Balsara</span></a>
+      <picture class="frame">
+        <source media="(min-width: 768px)" srcset="/frames/experience-wide.webp">
+        <img src="/frames/experience.webp" alt="" width="1080" height="1350" loading="lazy">
+      </picture>
+      <div class="title">
+        <h2>Experience</h2>
+        <p class="dateline">Boston<br>January 2026 to present</p>
+      </div>
+      <div class="body body--left">
+        <article>
+          <h3>Wolters Kluwer</h3>
+          <p class="meta">DevOps Software Engineer · Jan 2026 to present</p>
+          <ul>
+            <li>Built and maintain 100+ Jenkins CI/CD pipelines in Groovy across engineering teams.</li>
+            <li>Led the SonarQube rollout end to end, deployed through ArgoCD-managed Kubernetes Helm charts and Jenkins. It removed 100+ hours of manual developer effort a week.</li>
+            <li>Wrote build and deployment jobs for the CQL Authoring Tool's Node.js and TypeScript backend on AWS ECS Fargate. The tool saves UTD developers 20 hours a week.</li>
+            <li>Created the pipeline and documentation for a Bitbucket-to-GitHub pilot that enabled migration of 40+ ACDS repositories.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Orixion</h3>
+          <p class="meta">Founding Engineer · May 2026 to present</p>
+          <ul>
+            <li>Built an AI meeting notetaker on Recall.ai and GPT-4o-mini, used across 20+ client meetings.</li>
+            <li>Built an insights engine with RAG and LLM workflows over account, meeting and KPI data for 150+ pharmaceutical accounts.</li>
+            <li>Designed the React, Tailwind and Radix/shadcn dashboards. Client engagement rose 30%.</li>
+            <li>Integrated Microsoft Graph email and calendar sync across 40+ meetings, cutting meeting delays by 20%.</li>
+          </ul>
+        </article>
+      </div>
+      <p class="strip" aria-hidden="true"><span></span><span>Portfolio · CS + Finance · Northeastern</span></p>
+    </section>
+
+    <section class="cover" id="leadership" data-shot="leadership">
+      <a class="wordmark" href="#top" aria-hidden="true" tabindex="-1"><span>Sohum</span><span>Balsara</span></a>
+      <picture class="frame">
+        <source media="(min-width: 768px)" srcset="/frames/leadership-wide.webp">
+        <img src="/frames/leadership.webp" alt="" width="1080" height="1350" loading="lazy">
+      </picture>
+      <div class="title">
+        <h2>Leadership<br>Burrow Housing</h2>
+        <p class="dateline">Boston<br>August 2024 to present</p>
+      </div>
+      <div class="body body--right">
+        <article>
+          <h3>Founder, Burrow Housing</h3>
+          <p class="meta">A live student housing platform</p>
+          <ul>
+            <li>Co-founded the company and led product strategy and user research, onboarding 120+ students at Northeastern.</li>
+            <li>Designed an ambassador program that helped out-of-state and international students sublease with confidence.</li>
+            <li>Set up Docker Compose infrastructure on DigitalOcean and GitHub Actions CI/CD for a team of five developers, with near-zero-downtime deployments.</li>
+            <li>Built the backend routes, APIs and database architecture, plus contract management and Student Beans verification.</li>
+            <li>Integrated Stream Chat and Brevo, used by 100 Burrow users.</li>
+          </ul>
+        </article>
+      </div>
+      <p class="strip" aria-hidden="true"><span></span><span>Portfolio · CS + Finance · Northeastern</span></p>
+    </section>
+
+    <section class="cover" id="contact" data-shot="about">
+      <a class="wordmark" href="#top" aria-hidden="true" tabindex="-1"><span>Sohum</span><span>Balsara</span></a>
+      <picture class="frame">
+        <source media="(min-width: 768px)" srcset="/frames/about-wide.webp">
+        <img src="/frames/about.webp" alt="" width="1080" height="1350" loading="lazy">
+      </picture>
+      <div class="title">
+        <h2>About<br>Contact</h2>
+        <p class="dateline">Northeastern University<br>Class of 2027</p>
+      </div>
+      <div class="body body--left">
+        <article>
+          <h3>Northeastern University</h3>
+          <p class="meta">BS, Computer Science and Finance, Fintech concentration · GPA 3.8 / 4.0</p>
+          <p>Coursework in data structures and algorithms, object-oriented design, cloud computing and database design. AWS Academy Graduate.</p>
+        </article>
+        <dl class="stack">
+          <div><dt>Languages</dt><dd>Python, Java, TypeScript, JavaScript, SQL, Groovy, Bash</dd></div>
+          <div><dt>Frameworks</dt><dd>React, React Native, Next.js, Node.js, FastAPI, Flask, Three.js</dd></div>
+          <div><dt>Platforms</dt><dd>AWS, Kubernetes, Helm, Docker, Jenkins, ArgoCD, Terraform, Ansible</dd></div>
+        </dl>
+        <p class="contact">
+          <a class="mail" href="mailto:sohum@sohumbalsara.com">sohum@sohumbalsara.com</a>
+          <span class="links">
+            <a href="https://github.com/sbalsara05">GitHub</a>
+            <a href="https://www.linkedin.com/in/sohum-balsara/">LinkedIn</a>
+          </span>
+        </p>
+        <p class="note">Based in Boston and open to relocation.</p>
+      </div>
+      <p class="strip" aria-hidden="true"><span></span><span>Portfolio · CS + Finance · Northeastern</span></p>
+    </section>
+  </main>
+
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
