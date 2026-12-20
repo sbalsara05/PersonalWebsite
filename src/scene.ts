@@ -37,12 +37,12 @@ const RUBBER = /^TIRE_/;
 // The model ships with sponsor decals and badges as geometry. They are not shown.
 const HIDDEN = /logo|badge|label|plaque|Formula_FSR/i;
 
-const C_GLASS = new THREE.Color('#9fc3ff');
-const C_CLEAR = new THREE.Color('#f2f7ff');
-const C_CHROME = new THREE.Color('#f3f6fb');
-const C_RUBBER = new THREE.Color('#0a0c11');
-const C_RIM = new THREE.Color('#2a86ff');
-const C_LIFT = new THREE.Color('#183a78'); // keeps chrome from going black where it reflects the dark studio
+const C_GLASS = new THREE.Color('#b9a3ff');
+const C_CLEAR = new THREE.Color('#f4f1fb');
+const C_CHROME = new THREE.Color('#eef0f4');
+const C_RUBBER = new THREE.Color('#0b0a10');
+const C_RIM = new THREE.Color('#8a5cff');
+const C_LIFT = new THREE.Color('#2b2c33'); // keeps chrome from going black where it reflects the dark studio
 
 type Part = {
   mat: THREE.MeshPhysicalMaterial;
@@ -86,13 +86,13 @@ function makeMaterial(rim: { value: number }, out: { value: number }) {
           return uReg * a.x * a.y * a.z * b.x * b.y * b.z;
         }`,
       )
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat regW = xrayRegion();\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.96, 0.98), regW);')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat regW = xrayRegion();\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.95, 0.97), regW);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 1.0, regW);')
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
         float rimF = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.6);
-        totalEmissiveRadiance += uRimColor * rimF * mix(uRim, 0.85, regW) + vec3(0.094, 0.227, 0.47) * regW;`,
+        totalEmissiveRadiance += uRimColor * rimF * mix(uRim, 0.85, regW) + vec3(0.17, 0.17, 0.2) * regW;`,
       )
       .replace('#include <opaque_fragment>', 'outgoingLight *= mix(uOut, 1.0, regW);\n#include <opaque_fragment>');
   };
@@ -103,16 +103,16 @@ function makeMaterial(rim: { value: number }, out: { value: number }) {
 /** Dark studio with a few cool strip lights, so the chrome has something to reflect. */
 function makeEnvironment(renderer: THREE.WebGLRenderer) {
   const env = new THREE.Scene();
-  env.add(new THREE.Mesh(new THREE.SphereGeometry(30, 16, 12), new THREE.MeshBasicMaterial({ color: '#0b1730', side: THREE.BackSide })));
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(30, 16, 12), new THREE.MeshBasicMaterial({ color: '#130d24', side: THREE.BackSide })));
   const panel = (color: string, gain: number, w: number, h: number, p: [number, number, number]) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(gain), side: THREE.DoubleSide }));
     m.position.set(...p); m.lookAt(0, 0, 0); env.add(m);
   };
-  panel('#dbe8ff', 16, 16, 6, [0, 14, 2]);
-  panel('#4f9dff', 12, 4, 12, [-14, 4, 0]);
-  panel('#9cc4ff', 11, 4, 12, [14, 5, 3]);
-  panel('#cfe0ff', 14, 16, 7, [0, 7, -14]);
-  panel('#cfe0ff', 8, 10, 2.5, [0, 2, 15]);
+  panel('#f1f1f5', 16, 16, 6, [0, 14, 2]);
+  panel('#8a5cff', 6, 4, 12, [-14, 4, 0]);
+  panel('#e4e2ea', 11, 4, 12, [14, 5, 3]);
+  panel('#e6e4ee', 14, 16, 7, [0, 7, -14]);
+  panel('#e6e4ee', 8, 10, 2.5, [0, 2, 15]);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const tex = pmrem.fromScene(env, 0.02).texture;
   pmrem.dispose();
@@ -123,7 +123,7 @@ function makeBackdrop() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 512;
   const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(256, 200, 0, 256, 256, 380);
-  grad.addColorStop(0, '#0c1b3a'); grad.addColorStop(0.55, '#060d1f'); grad.addColorStop(1, '#020409');
+  grad.addColorStop(0, '#1d1238'); grad.addColorStop(0.55, '#0d0920'); grad.addColorStop(1, '#040309');
   g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -141,7 +141,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
   const scene = new THREE.Scene();
   scene.background = makeBackdrop();
   scene.environment = makeEnvironment(renderer);
-  const key = new THREE.DirectionalLight('#cfe1ff', 1.4); key.position.set(3, 8, 4); scene.add(key);
+  const key = new THREE.DirectionalLight('#eceaf2', 1.4); key.position.set(3, 8, 4); scene.add(key);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 80);
 
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(MODEL_URL);
