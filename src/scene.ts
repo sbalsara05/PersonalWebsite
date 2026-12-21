@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { addDecals, setDecalWeights, type Spot } from './decals';
 
 const MODEL_URL = '/models/car.glb';
 const DEG = Math.PI / 180;
@@ -26,8 +27,8 @@ const SHOTS: Shot[] = [
   { id: 'projects', focus: /^GEO_Front_Nose_Mesh$/, az: 34, el: 22, roll: 0, fit: 0.82, shift: [-0.2, 0.03] },
   // The wing's main planes and endplates are merged into the full-length chassis meshes, so this
   // cover lights a box around the wing instead of relying on the DRS node names alone.
-  { id: 'experience', focus: /^(DRS_MAIN|DRS_3|Object003)$/, region: [[-0.64, 0.4, -2.62], [0.64, 1.2, -1.9]], az: 156, el: 22, roll: 0, fit: 0.72, shift: [0.2, 0.03] },
-  { id: 'leadership', focus: /^(HUB_LF|SUP_(UPPER|LOWER|MIDDLE)_LF)$/, frame: /^HUB_LF$/, az: 96, el: 9, roll: 0, fit: 0.88, shift: [-0.2, 0.02] },
+  { id: 'experience', focus: /^(DRS_MAIN|DRS_3|Object003)$/, region: [[-0.64, 0.4, -2.62], [0.64, 1.2, -1.9]], az: 140, el: 17, roll: 0, fit: 0.92, shift: [0.24, 0.06] },
+  { id: 'leadership', focus: /^(HUB_LF|SUP_(UPPER|LOWER|MIDDLE)_LF)$/, frame: /^HUB_LF$/, az: 96, el: 9, roll: 0, fit: 0.92, shift: [-0.2, -0.04] },
   { id: 'about', focus: /^(COCKPIT_HR|STEER_HR)$/, az: 170, el: 48, roll: 0, fit: 0.85, shift: [0.2, 0] },
 ];
 
@@ -56,6 +57,7 @@ type Part = {
   heroChrome: boolean;
   inFocus: boolean[];
   near: number[]; // per shot: 1 = close to the part on show (glass), 0 = far away (ghost)
+  nearSpot: number[]; // per hoverable logo: 1 = right by it, so it turns to glass while that logo is framed
   box: THREE.Box3;
   names: string[];
 };
@@ -193,6 +195,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
       heroChrome: names.some((n) => HERO_CHROME.test(n)),
       inFocus: SHOTS.map((s) => (s.focus ? names.some((n) => s.focus!.test(n)) : true)),
       near: [],
+      nearSpot: [],
       box: new THREE.Box3().setFromObject(mesh),
       names,
     };
@@ -250,13 +253,23 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     return { chrome, glass: (1 - chrome) * near, ghost: (1 - chrome) * (1 - near) };
   };
 
+  const { decals, spots } = await addDecals(scene, car);
+  for (const part of parts) part.nearSpot = spots.map((sp) => 1 - step(0.2, 0.8, part.box.distanceToPoint(sp.center)));
+
+  // Hover focus: hovering a logo eases the camera round to face it, and a card shows the role beside it.
+  // `focusIdx` is the logo asked for; `shownIdx` the one the camera is framing (they differ while it
+  // swings back out before moving to another logo); `focusAmt` eases 0..1.
+  let focusIdx = -1, shownIdx = -1, focusAmt = 0;
+  let half = 0;
+  type Rect = { l: number; t: number; r: number; b: number };
+  let originRect: Rect | null = null;
   let poses: Pose[] = [];
   const layout = () => {
     const w = innerWidth, h = innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const vHalf = (camera.fov * DEG) / 2;
-    const half = Math.min(vHalf, Math.atan(Math.tan(vHalf) * camera.aspect));
+    half = Math.min(vHalf, Math.atan(Math.tan(vHalf) * camera.aspect));
     poses = SHOTS.map((s, i) => ({
       target: boxes[i].center.clone(), az: s.az * DEG, el: s.el * DEG, roll: s.roll * DEG,
       dist: (boxes[i].radius * s.fit) / Math.sin(half),
@@ -282,12 +295,35 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
   let curP = 0;
   const dir = new THREE.Vector3();
 
+  let lastI = 0, lastT = 0;
+  /** How much of cover `id` is on screen right now (0..1). */
+  const weightOf = (id: string) => {
+    const k = SHOTS.findIndex((s) => s.id === id);
+    return k === lastI ? 1 - lastT : k === lastI + 1 ? lastT : 0;
+  };
+  const ease = (x: number) => x * x * (3 - 2 * x);
+
   const apply = (p: number) => {
     const i = Math.min(SHOTS.length - 2, Math.floor(p)), t = p - i;
+    lastI = i; lastT = t;
     const a = poses[i], b = poses[i + 1];
     cur.target.lerpVectors(a.target, b.target, t);
     cur.az = mix(a.az, b.az, t); cur.el = mix(a.el, b.el, t); cur.dist = mix(a.dist, b.dist, t);
     cur.roll = mix(a.roll, b.roll, t); cur.sx = mix(a.sx, b.sx, t); cur.sy = mix(a.sy, b.sy, t);
+
+    // Swing round to a hovered logo: face it square-on, about a third of the screen wide, kept clear of
+    // the text column like every other shot.
+    const fe = shownIdx >= 0 ? ease(focusAmt) : 0;
+    if (fe > 0) {
+      const sp = spots[shownIdx];
+      const az = Math.atan2(sp.view.x, sp.view.z), el = Math.asin(sp.view.y);
+      let d = az - cur.az;
+      d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; // the short way round
+      cur.target.lerp(sp.center, fe);
+      cur.az += d * fe; cur.el = mix(cur.el, el, fe);
+      cur.dist = mix(cur.dist, (sp.width * 1.05) / Math.sin(half), fe);
+      cur.roll = mix(cur.roll, sp.roll, fe); cur.sx = mix(cur.sx, opts.capture ? 0 : sp.sx, fe); cur.sy = mix(cur.sy, 0, fe);
+    }
 
     dir.set(Math.sin(cur.az) * Math.cos(cur.el), Math.sin(cur.el), Math.cos(cur.az) * Math.cos(cur.el));
     camera.position.copy(cur.target).addScaledVector(dir, cur.dist);
@@ -301,12 +337,19 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     let regW = 0, regK = -1;
     for (const [k, wgt] of [[i, 1 - t], [i + 1, t]] as const) if (SHOTS[k].region && wgt > regW) { regW = wgt; regK = k; }
     REGION.amt.value = regW;
+    setDecalWeights(decals, (id) => {
+      const k = SHOTS.findIndex((s) => s.id === id);
+      return k === i ? 1 - t : k === i + 1 ? t : 0;
+    });
     if (regK >= 0) { REGION.min.value.set(...SHOTS[regK].region![0]); REGION.max.value.set(...SHOTS[regK].region![1]); }
 
     // Blend each part between chrome, glass and ghost.
     for (const part of parts) {
       const A = lookIn(part, i), B = lookIn(part, i + 1);
-      const ch = mix(A.chrome, B.chrome, t), gl = mix(A.glass, B.glass, t), gh = mix(A.ghost, B.ghost, t);
+      const ch = mix(A.chrome, B.chrome, t);
+      let gl = mix(A.glass, B.glass, t), gh = mix(A.ghost, B.ghost, t);
+      // Bodywork right around a framed logo turns to glass, so the logo doesn't float on a faint outline.
+      if (fe > 0) { const x = gh * fe * part.nearSpot[shownIdx]; gh -= x; gl += x; }
       const m = part.mat;
       if (part.rubber) {
         // Dark tyres with a soft sheen, fading back with everything else when far from the shot.
@@ -341,8 +384,14 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     if (!running) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     curP += (progress() - curP) * (1 - Math.exp(-dt * 7));
+    if (focusIdx >= 0 && weightOf(spots[focusIdx].shot) < 0.6) setFocus(null); // scrolled away
+    // Swing back out before moving to a different logo.
+    const want = focusIdx >= 0 && focusIdx === shownIdx ? 1 : 0;
+    focusAmt += (want - focusAmt) * (1 - Math.exp(-dt * 4.5));
+    if (focusAmt < 0.02 && shownIdx !== focusIdx) { shownIdx = focusIdx; if (shownIdx < 0) focusAmt = 0; }
     apply(curP);
     renderer.render(scene, camera);
+    placeCards();
     requestAnimationFrame(frame);
   };
 
@@ -358,6 +407,95 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     apply(0); renderer.render(scene, camera);
     return;
   }
+
+  // ---- Hover focus: pointer, keyboard and the role cards -------------------------------------------
+  const corner = new THREE.Vector3();
+  /** A logo's on-screen box in CSS pixels (the artwork itself, not its whole projector). */
+  const screenRect = (sp: Spot): Rect => {
+    const r = { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity };
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      corner.copy(sp.center).addScaledVector(sp.right, (a * sp.width) / 2).addScaledVector(sp.up, (b * sp.height) / 2).project(camera);
+      const x = (corner.x * 0.5 + 0.5) * innerWidth, y = (-corner.y * 0.5 + 0.5) * innerHeight;
+      r.l = Math.min(r.l, x); r.r = Math.max(r.r, x); r.t = Math.min(r.t, y); r.b = Math.max(r.b, y);
+    }
+    return r;
+  };
+  /** Whether a point on a logo's decal falls on the artwork (with a little slack), not its clear margin. */
+  const onArtwork = (sp: Spot, p: THREE.Vector3) => {
+    const slack = 0.008 + sp.height * 0.12;
+    corner.copy(p).sub(sp.center);
+    return Math.abs(corner.dot(sp.right)) < sp.width / 2 + slack && Math.abs(corner.dot(sp.up)) < sp.height / 2 + slack;
+  };
+  const inside = (r: Rect | null, x: number, y: number, pad: number) => !!r && x > r.l - pad && x < r.r + pad && y > r.t - pad && y < r.b + pad;
+
+  function setFocus(id: string | null) {
+    const idx = id ? spots.findIndex((sp) => sp.id === id) : -1;
+    if (idx === focusIdx) return;
+    if (idx >= 0 && weightOf(spots[idx].shot) < 0.85) return; // only while its cover is on screen
+    focusIdx = idx;
+    originRect = idx >= 0 ? screenRect(spots[idx]) : null;
+    for (const el of document.querySelectorAll<HTMLElement>('[data-logo]')) el.classList.toggle('is-focused', el.dataset.logo === id);
+  }
+
+  const cards = new Map<string, HTMLElement>();
+  for (const el of document.querySelectorAll<HTMLElement>('.logo-card')) cards.set(el.dataset.logo!, el);
+  function placeCards() {
+    for (const [id, card] of cards) {
+      const on = shownIdx >= 0 && spots[shownIdx].id === id;
+      const o = on ? ease(Math.min(1, Math.max(0, (focusAmt - 0.35) / 0.65))) : 0;
+      card.style.opacity = String(o);
+      card.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
+      card.style.visibility = o > 0.01 ? 'visible' : 'hidden';
+      if (o <= 0.01) continue;
+      // Under the logo, or above it if there's no room below; kept inside the window.
+      const r = screenRect(spots[shownIdx]);
+      const w = card.offsetWidth, h = card.offsetHeight;
+      let top = r.b + 28;
+      if (top + h > innerHeight - 56) top = r.t - h - 28;
+      const left = Math.min(innerWidth - w - 24, Math.max(24, (r.l + r.r) / 2 - w / 2));
+      card.style.transform = `translate(${Math.round(left)}px, ${Math.round(Math.max(24, top))}px)`;
+    }
+  }
+
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const root = document.documentElement;
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    const target = e.target as Element;
+    const tagged = target.closest?.('[data-logo]') as HTMLElement | null;
+    if (tagged) { root.style.cursor = ''; setFocus(tagged.dataset.logo!); return; }
+    // Over the text column, the wordmark or the title: let go.
+    if (target.closest?.('.body, .title, .wordmark, .strip')) { root.style.cursor = ''; setFocus(null); return; }
+    ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const live = spots.filter((sp) => weightOf(sp.shot) > 0.85);
+    // Several logos can share one decal (the tyre), so check the hit point against each one's artwork.
+    const hits = ray.intersectObjects([...new Set(live.flatMap((sp) => sp.meshes))], false);
+    let sp: Spot | undefined;
+    for (const h of hits) {
+      sp = live.find((s) => s.meshes.includes(h.object as THREE.Mesh) && onArtwork(s, h.point));
+      if (sp) break;
+    }
+    root.style.cursor = sp ? 'pointer' : '';
+    if (sp) { setFocus(sp.id); return; }
+    // Moving well away from the logo (where it started or where it is now) lets go. The camera moves the
+    // logo out from under the pointer, so both places count.
+    if (focusIdx >= 0 && focusAmt > 0.9) {
+      const pad = Math.max(140, innerWidth * 0.08);
+      if (!inside(originRect, e.clientX, e.clientY, pad) && !inside(screenRect(spots[focusIdx]), e.clientX, e.clientY, pad)) setFocus(null);
+    }
+  });
+  root.addEventListener('pointerleave', () => { root.style.cursor = ''; setFocus(null); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') setFocus(null); });
+  // Keyboard: tabbing to a role in the text frames its logo too.
+  document.addEventListener('focusin', (e) => {
+    const el = (e.target as Element).closest?.('[data-logo]') as HTMLElement | null;
+    if (el) setFocus(el.dataset.logo!);
+  });
+  document.addEventListener('focusout', (e) => {
+    if ((e.target as Element).closest?.('[data-logo]')) setFocus(null);
+  });
 
   addEventListener('resize', layout);
   document.addEventListener('visibilitychange', () => {

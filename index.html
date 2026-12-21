@@ -79,7 +79,11 @@
         <p class="dateline">Boston<br>January 2026 to present</p>
       </div>
       <div class="body body--left">
-        <article>
+        <article data-logo="funnel" tabindex="0">
+          <h3>Funnel</h3>
+          <p class="meta">Integration Engineer · Incoming</p>
+        </article>
+        <article data-logo="wolters-kluwer" tabindex="0">
           <h3>Wolters Kluwer</h3>
           <p class="meta">DevOps Software Engineer · Jan 2026 to present</p>
           <ul>
@@ -110,11 +114,11 @@
         <img src="/frames/leadership.webp" alt="" width="1080" height="1350" loading="lazy">
       </picture>
       <div class="title">
-        <h2>Leadership<br>Burrow Housing</h2>
+        <h2>Leadership</h2>
         <p class="dateline">Boston<br>August 2024 to present</p>
       </div>
       <div class="body body--right">
-        <article>
+        <article data-logo="burrow" tabindex="0">
           <h3>Founder, Burrow Housing</h3>
           <p class="meta">A live student housing platform</p>
           <ul>
@@ -124,6 +128,14 @@
             <li>Built the backend routes, APIs and database architecture, plus contract management and Student Beans verification.</li>
             <li>Integrated Stream Chat and Brevo, used by 100 Burrow users.</li>
           </ul>
+        </article>
+        <article data-logo="forge" tabindex="0">
+          <h3>Forge</h3>
+          <p class="meta">Software Team Lead · Current</p>
+        </article>
+        <article data-logo="rev" tabindex="0">
+          <h3>Rev</h3>
+          <p class="meta">Vice President · Previously</p>
         </article>
       </div>
       <p class="strip" aria-hidden="true"><span></span><span>Portfolio · CS + Finance · Northeastern</span></p>
@@ -162,6 +174,36 @@
       <p class="strip" aria-hidden="true"><span></span><span>Portfolio · CS + Finance · Northeastern</span></p>
     </section>
   </main>
+
+  <!-- Shown beside a logo on the car while it is hovered (desktop only). The same facts are in the
+       Experience list, so these are hidden from screen readers. -->
+  <div class="logo-cards" aria-hidden="true">
+    <div class="logo-card" data-logo="wolters-kluwer">
+      <p class="logo-card__name">Wolters Kluwer</p>
+      <p class="meta">DevOps Software Engineer · Jan 2026 to present</p>
+      <p>Builds and maintains 100+ Jenkins CI/CD pipelines, and led a SonarQube rollout that removed 100+ hours of manual developer effort a week.</p>
+    </div>
+    <div class="logo-card" data-logo="funnel">
+      <p class="logo-card__name">Funnel</p>
+      <p class="meta">Integration Engineer · Incoming</p>
+    </div>
+    <div class="logo-card" data-logo="burrow">
+      <p class="logo-card__name">Burrow Housing</p>
+      <p class="meta">Founder · Aug 2024 to present</p>
+      <p>Co-founded a live student housing platform, onboarded 120+ Northeastern students, and built its backend, APIs and infrastructure.</p>
+    </div>
+    <div class="logo-card" data-logo="acm">
+      <p class="logo-card__name">ACM Student Chapter</p>
+    </div>
+    <div class="logo-card" data-logo="forge">
+      <p class="logo-card__name">Forge</p>
+      <p class="meta">Software Team Lead · Current</p>
+    </div>
+    <div class="logo-card" data-logo="rev">
+      <p class="logo-card__name">Rev</p>
+      <p class="meta">Vice President · Previously</p>
+    </div>
+  </div>
 
 
   <script type="module" src="/src/main.ts"></script>

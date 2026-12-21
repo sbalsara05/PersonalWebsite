@@ -147,5 +147,27 @@ article li { padding-left: 0.9rem; border-left: 1px solid rgba(178, 150, 255, 0.
   .jump a { padding: 0.6rem 0; }
 }
 
+/* Role cards beside a hovered logo on the car (positioned by scene.ts). */
+.logo-cards { display: none; }
+.live .logo-cards { display: block; }
+.logo-card {
+  position: fixed; left: 0; top: 0; z-index: 6;
+  width: min(19rem, calc(100vw - 3rem));
+  padding: 0.85rem 1rem 0.95rem;
+  border: 1px solid rgba(178, 150, 255, 0.35);
+  border-radius: 10px;
+  background: rgba(10, 7, 22, 0.78);
+  backdrop-filter: blur(10px);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  font-size: 0.9rem; line-height: 1.45;
+}
+.logo-card__name { font-size: 1.15rem; font-weight: 700; font-stretch: 108%; color: #f3f3f6; }
+.logo-card .meta { margin: 0.15rem 0 0; }
+.logo-card .meta + p { margin-top: 0.5rem; }
+/* The matching role in the Experience list, while its logo is framed. */
+.live article[data-logo] { border-radius: 6px; transition: background-color 0.3s ease; }
+.live article[data-logo].is-focused { background: rgba(178, 150, 255, 0.08); box-shadow: 0 0 0 8px rgba(178, 150, 255, 0.08); }
+article[data-logo]:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+
 /* Used only while rendering the still frames. */
-.capture main, .capture .vignette { display: none !important; }
+.capture main, .capture .vignette, .capture .logo-cards { display: none !important; }
