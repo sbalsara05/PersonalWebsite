@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { addDecals, setDecalWeights, type Spot } from './decals';
+import { makeFloor } from './floor';
 
 const MODEL_URL = '/models/car.glb';
 const DEG = Math.PI / 180;
@@ -23,7 +24,7 @@ type Shot = {
 };
 
 const SHOTS: Shot[] = [
-  { id: 'hero', focus: null, az: 28, el: 58, roll: 38, fit: 0.92, shift: [0.05, -0.02] },
+  { id: 'hero', focus: null, az: 28, el: 58, roll: 38, fit: 0.76, shift: [0.08, -0.02] },
   { id: 'projects', focus: /^GEO_Front_Nose_Mesh$/, az: 34, el: 22, roll: 0, fit: 0.82, shift: [-0.2, 0.03] },
   // The wing's main planes and endplates are merged into the full-length chassis meshes, so this
   // cover lights a box around the wing instead of relying on the DRS node names alone.
@@ -254,6 +255,10 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
   };
 
   const { decals, spots } = await addDecals(scene, car);
+  // Glossy floor under the car; its reflection fills the dark band below each shot.
+  const carBox = new THREE.Box3().setFromObject(car);
+  const floor = makeFloor(carBox.getCenter(new THREE.Vector3()));
+  scene.add(floor.floor);
   for (const part of parts) part.nearSpot = spots.map((sp) => 1 - step(0.2, 0.8, part.box.distanceToPoint(sp.center)));
 
   // Hover focus: hovering a logo eases the camera round to face it, and a card shows the role beside it.
@@ -272,7 +277,9 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     half = Math.min(vHalf, Math.atan(Math.tan(vHalf) * camera.aspect));
     poses = SHOTS.map((s, i) => ({
       target: boxes[i].center.clone(), az: s.az * DEG, el: s.el * DEG, roll: s.roll * DEG,
-      dist: (boxes[i].radius * s.fit) / Math.sin(half),
+      // On windows wider than 16:10 the shot is framed by its height, which leaves empty space at the
+      // sides; move in a little so the car fills more of the frame.
+      dist: (boxes[i].radius * s.fit) / Math.sin(half) / (1 + 0.35 * Math.max(0, camera.aspect - 1.6)),
       sx: opts.capture ? 0 : s.shift[0], sy: opts.capture ? 0 : s.shift[1],
     }));
   };
@@ -497,7 +504,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     if ((e.target as Element).closest?.('[data-logo]')) setFocus(null);
   });
 
-  addEventListener('resize', layout);
+  addEventListener('resize', () => { layout(); floor.resize(); });
   document.addEventListener('visibilitychange', () => {
     running = !document.hidden;
     if (running) { last = performance.now(); requestAnimationFrame(frame); }

@@ -28,8 +28,13 @@ export type Spot = {
 };
 /** Something laid along a tyre arc. Items sharing an `id` (the Rev star and its name) form one logo. */
 type Item = ({ img: HTMLImageElement } | { text: string }) & { id?: string };
-/** Where a logo landed on an arc: canvas angles (y down) at its start and end, and the band height. */
+/**
+ * Where a logo landed on the sidewall: canvas angles (y down) at its start and end, whether its top
+ * faces outward (as at 9, 12 and 3 o'clock) or toward the hub (at 6 o'clock), and the band height.
+ */
 type Placement = { id: string; a0: number; a1: number; top: boolean; band: number };
+/** One run of items around the sidewall, centred on `angle` (canvas radians, y down; 0 = 3 o'clock). */
+type Slot = { items: Item[]; angle: number; outward: boolean; band: number };
 
 function loadImage(url: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -65,12 +70,11 @@ function setFont(g: CanvasRenderingContext2D, px: number) {
  * slices; text uses the current font. Bottom-arc items read left to right with their tops toward the
  * centre, as on a real tyre.
  */
-function arcItems(g: CanvasRenderingContext2D, items: Item[], cx: number, cy: number, r: number, top: boolean, band: number, gap: number): Placement[] {
+function arcItems(g: CanvasRenderingContext2D, items: Item[], cx: number, cy: number, r: number, centre: number, top: boolean, band: number, gap: number): Placement[] {
   const placed = new Map<string, Placement>();
   const widthOf = (it: Item) => ('img' in it ? (it.img.width / it.img.height) * band : g.measureText(it.text).width);
   const widths = items.map(widthOf);
   const total = widths.reduce((a, b) => a + b, 0) + gap * (items.length - 1);
-  const centre = top ? -Math.PI / 2 : Math.PI / 2;
   // Angle at distance `s` pixels along the arc from the start of the run.
   const angle = (s: number) => (top ? centre - total / (2 * r) + s / r : centre + total / (2 * r) - s / r);
   const place = (a: number) => {
@@ -109,21 +113,19 @@ function arcItems(g: CanvasRenderingContext2D, items: Item[], cx: number, cy: nu
   return [...placed.values()];
 }
 
-/** Sidewall artwork: `topItems` around the top arc, `bottomItems` around the bottom. Sizes in metres. */
-function tyreTexture(topItems: Item[], bottomItems: Item[], outerRadius: number, textRadius: number) {
+/** Sidewall artwork: each slot's items laid around the tyre at its angle. Sizes in metres. */
+function tyreTexture(slots: Slot[], outerRadius: number, textRadius: number) {
   const size = 2048;
   const { c, g } = canvas(size);
   const px = size / (2 * outerRadius); // pixels per metre
   g.fillStyle = '#ffffff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  setFont(g, 0.046 * px);
-  const band = 0.066 * px, gap = 0.016 * px;
-  const placed = [
-    ...arcItems(g, topItems, size / 2, size / 2, textRadius * px, true, band, gap),
-    // The bottom arc carries more names, so it runs a little smaller to stay within the lower half.
-    ...arcItems(g, bottomItems, size / 2, size / 2, textRadius * px, false, band * 0.88, gap),
-  ];
+  const gap = 0.016 * px;
+  const placed = slots.flatMap((sl) => {
+    setFont(g, sl.band * 0.7 * px);
+    return arcItems(g, sl.items, size / 2, size / 2, textRadius * px, sl.angle, sl.outward, sl.band * px, gap);
+  });
   // Back to metres, so callers can place hover targets on the car.
   return { tex: texture(c), placed: placed.map((p) => ({ ...p, band: p.band / px })) };
 }
@@ -208,11 +210,17 @@ export async function addDecals(scene: THREE.Scene, car: THREE.Object3D) {
     const outer = (box.max.y - box.min.y) / 2;
     const centre = new THREE.Vector3(box.max.x, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);
     const textR = outer * 0.765;
-    const { tex, placed } = tyreTexture(
-      [{ img: burrow, id: 'burrow' }],
-      [{ img: acm, id: 'acm' }, { text: '·' }, { img: forge, id: 'forge' }, { text: '·' }, { img: rev, id: 'rev' }, { text: 'REV', id: 'rev' }],
-      outer, textR,
-    );
+    // One logo at each quarter of the sidewall, like a tyre's repeated branding, with a dot at each
+    // diagonal so the ring reads as continuous. Canvas angles: 0 = 3 o'clock, PI/2 = 6 o'clock.
+    const Q = Math.PI / 2, band = 0.074;
+    const dot = (angle: number, outward: boolean): Slot => ({ items: [{ text: '·' }], angle, outward, band });
+    const { tex, placed } = tyreTexture([
+      { items: [{ img: burrow, id: 'burrow' }], angle: -Q, outward: true, band },
+      { items: [{ img: forge, id: 'forge' }], angle: 0, outward: true, band },
+      { items: [{ img: rev, id: 'rev' }, { text: 'REV', id: 'rev' }], angle: Q, outward: false, band },
+      { items: [{ img: acm, id: 'acm' }], angle: Math.PI, outward: true, band: band * 1.1 },
+      dot(-Q / 2, true), dot(Q / 2, false), dot(Q * 1.5, false), dot(-Q * 1.5, true),
+    ], outer, textR);
     const mat = decalMaterial(tex, SILVER, 0.75, 0.3);
     const meshes = project(scene, tyre, centre, FROM_LEFT, new THREE.Vector3(outer * 2, outer * 2, 0.16), mat);
     if (meshes.length) {
@@ -236,7 +244,8 @@ export async function addDecals(scene: THREE.Scene, car: THREE.Object3D) {
           id: p.id, shot: 'leadership', meshes, center: onFace, view: new THREE.Vector3(1, 0.12, 0).normalize(),
           right, up, width: Math.abs(p.a1 - p.a0) * textR, height: p.band,
           // The Leadership text is on the right, so the logo sits left; roll the camera to level the logo.
-          sx: -0.2, roll: -Math.atan2(along[1], along[0]),
+          // Tilt partway at most, so a logo at 3 or 9 o'clock doesn't turn the whole car on its side.
+          sx: -0.2, roll: Math.max(-0.7, Math.min(0.7, -Math.atan2(along[1], along[0]))),
         });
       }
     }
