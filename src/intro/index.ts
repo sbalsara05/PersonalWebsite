@@ -211,5 +211,12 @@ export async function play(opts: IntroOptions) {
     raf = requestAnimationFrame(scrub);
   };
   raf = requestAnimationFrame(scrub);
-  return { skip() { reveal(); setTimeout(dispose, 500); } };
+  return {
+    skip() {
+      // Stop first: another frame would see the page back at the top and put the hero to sleep again.
+      cancelAnimationFrame(raf);
+      reveal();
+      setTimeout(dispose, 500); // the last picture stays up while the cover fades
+    },
+  };
 }
