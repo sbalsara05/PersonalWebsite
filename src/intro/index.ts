@@ -200,7 +200,7 @@ export async function play(opts: IntroOptions) {
   let p = opts.track(), live = 0, drew = false;
   const scrub = (now: number) => {
     if (over) return;
-    const dt = Math.min(0.1, (now - last) / 1000), to = opts.track(); last = now;
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)), to = opts.track(); last = now;
     p += (to - p) * (1 - Math.exp(-dt * SCRUB.follow));
     if (Math.abs(to - p) < 1e-4) p = to;
     const t = timeAt(p), done = p >= 1;

@@ -73,3 +73,7 @@ save("forge", np.clip((forge[..., 0] - forge[..., 2] - 0.12) * 2.6, 0, 1), scale
 rev = on_white(SRC / "rev.jpg")
 lum = rev @ np.array([0.2126, 0.7152, 0.0722])
 save("rev", np.clip((1 - lum - 0.06) * 8, 0, 1), scale=4)
+
+# Within3: white lettering with a green bar. The bar is kept a little fainter, so it still reads as a second tone.
+within3 = np.asarray(Image.open(SRC / "within3.png").convert("RGBA")).astype(float) / 255
+save("within3", within3[..., 3] * np.where(within3[..., 0] < 0.5, 0.6, 1))

@@ -85,18 +85,30 @@ main { position: relative; z-index: 2; }
   color: var(--accent);
 }
 
-.body { width: min(31rem, 100%); display: grid; gap: 1.6rem; }
+.body { width: min(33rem, 100%); display: grid; gap: 1.6rem; }
 .body--right { justify-self: end; align-self: center; }
-.body--left { justify-self: start; }
+.body--left { justify-self: start; align-self: center; }
+.cover--hero .body { align-self: end; width: min(31rem, 100%); }
+
+/* A section's heading sits right on top of what it's the heading for. */
+.head h2 {
+  font-size: clamp(2.6rem, 4.4vw, 4.2rem);
+  font-weight: 800; font-stretch: 118%; line-height: 0.92; letter-spacing: -0.025em;
+  text-transform: uppercase; color: #cfd1d8;
+}
+.head .dateline { margin-top: 0.7rem; }
 .lede { font-size: clamp(1.1rem, 1.5vw, 1.35rem); line-height: 1.4; color: #ebebf0; text-wrap: pretty; }
 .jump { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; font-weight: 600; }
 .jump a { padding: 0.35rem 0; }
 
-article h3 { font-size: 1.3rem; font-weight: 700; font-stretch: 108%; line-height: 1.15; color: #f3f3f6; }
-.meta { margin: 0.2rem 0 0.6rem; font-size: 0.875rem; color: var(--accent); }
+article h3 { font-size: clamp(1.45rem, 1.9vw, 1.8rem); font-weight: 700; font-stretch: 108%; line-height: 1.15; color: #f3f3f6; }
+.meta { margin: 0.3rem 0 0.9rem; font-size: 0.95rem; color: var(--accent); }
 article p + p { margin-top: 0.55rem; }
-article p, article li { font-size: 0.95rem; text-wrap: pretty; }
-article ul { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+article p:not(.meta) + ul { margin-top: 0.9rem; }
+article p, article li { font-size: 1rem; text-wrap: pretty; color: #b7b6c4; }
+article .meta { color: var(--accent); }
+article strong { font-weight: 650; color: #f3f3f6; }
+article ul { list-style: none; padding: 0; display: grid; gap: 0.8rem; }
 article li { padding-left: 0.9rem; border-left: 1px solid rgba(178, 150, 255, 0.45); }
 
 .stack { display: grid; gap: 0.5rem; font-size: 0.9rem; }
@@ -125,11 +137,52 @@ article li { padding-left: 0.9rem; border-left: 1px solid rgba(178, 150, 255, 0.
   /* Keep copy readable where it sits over the car. */
   .cover::before {
     content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: linear-gradient(to right, rgba(6, 4, 13, 0.78), rgba(6, 4, 13, 0) 52%);
+    background: linear-gradient(to right, rgba(6, 4, 13, 0.9), rgba(6, 4, 13, 0.78) 28%, rgba(6, 4, 13, 0) 58%);
   }
-  .cover:has(.body--right)::before { background: linear-gradient(to left, rgba(6, 4, 13, 0.78), rgba(6, 4, 13, 0) 52%); }
-  .cover--hero::before { background: linear-gradient(to top, rgba(6, 4, 13, 0.7), rgba(6, 4, 13, 0) 45%); }
-  .body--right { margin-top: 2rem; }
+  .cover:not(.cover--hero)::before { inset: -18svh 0; -webkit-mask-image: linear-gradient(transparent, #000 28svh, #000 calc(100% - 28svh), transparent); mask-image: linear-gradient(transparent, #000 28svh, #000 calc(100% - 28svh), transparent); }
+  .cover:has(.body--right)::before { background: linear-gradient(to left, rgba(6, 4, 13, 0.9), rgba(6, 4, 13, 0.78) 28%, rgba(6, 4, 13, 0) 58%); }
+  /* The stills shown without motion cover the shading above, so they carry their own. */
+  .cover:not(.cover--hero) .frame::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, rgba(6, 4, 13, 0.95), rgba(6, 4, 13, 0.86) 38%, rgba(6, 4, 13, 0) 68%); }
+  .cover:has(.body--right) .frame::after { background: linear-gradient(to left, rgba(6, 4, 13, 0.95), rgba(6, 4, 13, 0.86) 38%, rgba(6, 4, 13, 0) 68%); }
+  .cover--hero::before { inset: 0 0 -30svh; background: linear-gradient(to top, rgba(6, 4, 13, 0), rgba(6, 4, 13, 0.7) 32%, rgba(6, 4, 13, 0) 58%); }
+
+  /* Room between things. A stretch with no text at all separates two sections; only the car moves there. */
+  .live .cover:not(.cover--hero) { margin-top: 30svh; padding-block: 7.5rem 4rem; }
+  .cover:not(.cover--hero) .body { gap: clamp(2.75rem, 9svh, 5.5rem); }
+  /* Experience and Leadership take one entry per screen. The car turns to each one's logo in the stretch between. */
+  .live :is(#experience, #leadership) .body { gap: 0; }
+  .live #experience article { margin-top: 36svh; }
+  .live #experience article[data-logo='funnel'] + article { margin-top: 62svh; }
+  .live #experience article[data-logo='within3'] { margin-top: 48svh; }
+  .live #leadership article { margin-top: 48svh; }
+  .live #leadership { padding-bottom: 22svh; }
+  .live :is(#experience, #leadership) .head + article { margin-top: 9svh; }
+  #contact .body { gap: 2rem; }
+  /* Nothing follows it, so its shading stops at the end of the page instead of adding blank space there. */
+  #contact::before { bottom: 0; -webkit-mask-image: linear-gradient(transparent, #000 28svh); mask-image: linear-gradient(transparent, #000 28svh); }
+}
+
+/* Narrower windows: the text column covers more of the car, so the shading reaches across it. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .cover:not(.cover--hero)::before { background: linear-gradient(to right, rgba(6, 4, 13, 0.9), rgba(6, 4, 13, 0.82) 62%, rgba(6, 4, 13, 0.1)); }
+  .cover:has(.body--right)::before { background: linear-gradient(to left, rgba(6, 4, 13, 0.9), rgba(6, 4, 13, 0.82) 62%, rgba(6, 4, 13, 0.1)); }
+}
+
+/* Top bar: whose site this is and which section you're in. */
+.bar { display: none; }
+@media (min-width: 768px) {
+  .bar {
+    display: flex; justify-content: space-between; align-items: center;
+    position: fixed; inset: 0 0 auto; z-index: 5; padding: 0.9rem var(--pad) 2.4rem;
+    background: linear-gradient(var(--ink) 55%, rgba(6, 4, 13, 0));
+    opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0.35s;
+  }
+  .bar.is-on { opacity: 1; visibility: visible; }
+  .bar .wordmark { position: static; font-size: 1.25rem; }
+  .bar nav { display: flex; gap: 1.6rem; font-size: 0.92rem; font-weight: 600; }
+  .bar nav a { padding: 0.5rem 0; text-decoration: none; color: #a5a2b5; border-bottom: 2px solid transparent; transition: color 0.2s ease, border-color 0.2s ease; }
+  .bar nav a:hover { color: #fff; }
+  .bar nav a[aria-current] { color: #fff; border-color: var(--accent); }
 }
 
 @media (max-width: 767px) {
@@ -139,13 +192,51 @@ article li { padding-left: 0.9rem; border-left: 1px solid rgba(178, 150, 255, 0.
   .title { max-width: 52vw; }
   .title h1, .title h2 { font-size: 1.3rem; }
   .wordmark { font-size: 1.2rem; }
-  .cover:not(.cover--hero) .title { top: 1.25rem; }
   .body { padding: 0 var(--pad); margin-top: -1.5rem; position: relative; width: 100%; }
+  .cover:not(.cover--hero) { padding: 5rem 0 1rem; }
+  .cover:not(.cover--hero) .body { margin-top: -3.5rem; gap: 0; }
+  .head { padding-bottom: 0.5rem; }
+  .head + .lede { padding: 0.9rem 0 1.9rem; }
+  /* A rule and some air between entries. */
+  .body article, .stack { padding: 1.9rem 0; border-top: 1px solid rgba(178, 150, 255, 0.22); }
+  .head + article { border-top: 0; }
+  #contact .body { gap: 1.25rem; }
   .strip { position: static; grid-template-columns: 1fr; gap: 0.5rem; padding: 2rem var(--pad) 0; }
   .strip span, .strip a + span { grid-column: 1; }
   .strip[aria-hidden] { display: none; }
   .jump a { padding: 0.6rem 0; }
 }
+
+/* Side progress: a bar per section, a piece per entry. The section being read opens up to show its pieces. */
+.rail {
+  position: fixed; right: calc(var(--pad) * 0.42); top: 50%; z-index: 5; height: min(62svh, 34rem); transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 0.7rem; pointer-events: none;
+  opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0.35s;
+}
+.rail.is-on { opacity: 1; visibility: visible; }
+.rail__section { position: relative; flex: 1 1 0; display: flex; transition: flex-grow 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.rail__section.is-now { flex-grow: 7; }
+.rail__pieces { display: flex; flex-direction: column; gap: 6px; width: 6px; }
+.rail__pieces i { flex: 1; overflow: hidden; border-radius: 3px; background: rgba(150, 132, 205, 0.42); }
+.rail__pieces b { display: block; height: 100%; transform: scaleY(0); transform-origin: top; background: var(--accent); }
+.rail__section:not(.is-now) .rail__pieces { gap: 0; overflow: hidden; border-radius: 3px; }
+.rail__section:not(.is-now) i { border-radius: 0; }
+.rail__section.is-done b { background: #7d6bb0; }
+.rail__name {
+  position: absolute; right: 0.95rem; top: 0; writing-mode: vertical-rl;
+  font-size: 0.9rem; font-weight: 700; font-stretch: 115%; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: #f3f3f6; text-shadow: 0 0 8px var(--ink), 0 0 3px var(--ink);
+  opacity: 0; transition: opacity 0.3s ease;
+}
+.rail__section.is-now .rail__name { opacity: 1; }
+@media (min-width: 768px) {
+  .body--right { margin-right: 2.6rem; width: min(33rem, max(24rem, 47vw)); } /* room for the section's name beside its bar */
+}
+@media (max-width: 767px) {
+  .rail { right: 6px; height: 46svh; gap: 0.5rem; }
+  .rail__pieces { width: 4px; }
+  .rail__name { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .rail, .rail__section, .rail__name { transition: none; } }
 
 /* Role cards beside a hovered logo on the car (positioned by scene.ts). */
 .logo-cards { display: none; }

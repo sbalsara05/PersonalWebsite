@@ -31,6 +31,8 @@ const SHOTS: Shot[] = [
   { id: 'experience', focus: /^(DRS_MAIN|DRS_3|Object003)$/, region: [[-0.64, 0.4, -2.62], [0.64, 1.2, -1.9]], az: 140, el: 17, roll: 0, fit: 0.92, shift: [0.24, 0.06] },
   { id: 'leadership', focus: /^(HUB_LF|SUP_(UPPER|LOWER|MIDDLE)_LF)$/, frame: /^HUB_LF$/, az: 96, el: 9, roll: 0, fit: 0.92, shift: [-0.2, -0.04] },
   { id: 'about', focus: /^(COCKPIT_HR|STEER_HR)$/, az: 170, el: 48, roll: 0, fit: 0.85, shift: [0.2, 0] },
+  // Head-on, low to the floor. 360 rather than 0 so the camera swings round the car from the shot before.
+  { id: 'contact', focus: null, az: 360, el: 4.5, roll: 0, fit: 0.56, shift: [-0.21, -0.01] },
 ];
 
 type Look = { chrome: number; glass: number; ghost: number };
@@ -133,7 +135,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
   });
 
   // How close each part sits to the part on show. Close parts become glass, far ones fade to a ghost.
-  // The opening cover shows the whole car, so every part counts as close.
+  // The first and last covers show the whole car, so every part counts as close.
   for (const part of parts) {
     part.near = boxes.map((sphere, k) => {
       if (!SHOTS[k].focus) return 1;
@@ -144,13 +146,14 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
 
   /** What a part looks like in shot k. */
   const lookIn = (part: Part, k: number): Look => {
-    const chrome = k === 0 ? (part.heroChrome ? 1 : 0) : part.inFocus[k] ? 1 : 0;
+    const chrome = !SHOTS[k].focus ? (part.heroChrome ? 1 : 0) : part.inFocus[k] ? 1 : 0;
     // Meshes that cross the rear-wing box are chrome inside it (in the shader) and glass elsewhere.
     const near = part.regionHit[k] ? 1 : part.near[k];
     return { chrome, glass: (1 - chrome) * near, ghost: (1 - chrome) * (1 - near) };
   };
 
-  const { decals, spots } = await addDecals(scene, car);
+  // The phone still of Experience is cropped to the rear wing, which would cut the engine cover's logo in half.
+  const { decals, spots } = await addDecals(scene, car, opts.capture && innerWidth < innerHeight ? ['within3'] : []);
   // Glossy floor under the car; its reflection fills the dark band below each shot.
   const carBox = new THREE.Box3().setFromObject(car);
   const floor = makeFloor(carBox.getCenter(new THREE.Vector3()));
@@ -184,15 +187,60 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
   const sections = SHOTS.map((s) => document.querySelector<HTMLElement>(`[data-shot="${s.id}"]`));
   /** Scroll position as a section index with a fraction, e.g. 1.4 = 40% of the way from projects to experience. */
   const progress = () => {
-    const mid = scrollY + innerHeight / 2;
-    const centers = sections.map((el) => (el ? el.offsetTop + el.offsetHeight / 2 : 0));
-    if (mid <= centers[0]) return 0;
-    for (let i = 0; i < centers.length - 1; i++) {
-      if (mid < centers[i + 1]) return i + smooth((mid - centers[i]) / (centers[i + 1] - centers[i]));
+    // The camera rests while a section is being read, however long it is, and moves in the gap after it.
+    const mid = scrollY + innerHeight / 2, lead = innerHeight * 0.35;
+    for (let i = 0; i < sections.length - 1; i++) {
+      const a = sections[i], b = sections[i + 1];
+      if (!a || !b) continue;
+      const from = a.offsetTop + a.offsetHeight - lead, to = b.offsetTop + lead;
+      if (mid < to) return i + smooth((mid - from) / (to - from));
     }
-    return centers.length - 1;
+    return sections.length - 1;
   };
 
+  // The front-left wheel and the logos on it turn as one about the axle. `turnWheel` also moves the hover targets.
+  const onTyre = spots.filter((sp) => sp.shot === 'leadership');
+  const atRest = onTyre.map((sp) => ({ center: sp.center.clone(), view: sp.view.clone(), right: sp.right.clone(), up: sp.up.clone() }));
+  const wheel = car.getObjectByName('WHEEL_LF'), hub = new THREE.Vector3(), AXLE = new THREE.Vector3(1, 0, 0);
+  const artwork = new THREE.Group();
+  if (wheel) {
+    wheel.getWorldPosition(hub);
+    AXLE.applyQuaternion(wheel.getWorldQuaternion(new THREE.Quaternion())); // it leans in a few degrees (camber)
+    artwork.position.copy(hub);
+    for (const m of new Set(onTyre.flatMap((sp) => sp.meshes))) { artwork.add(m); m.position.copy(hub).negate(); }
+    scene.add(artwork);
+  }
+  const restTurn = wheel?.rotation.x ?? 0;
+  let turned = 0;
+  const turnWheel = (angle: number) => {
+    if (!wheel || angle === turned) return;
+    turned = angle;
+    wheel.rotation.x = restTurn + angle; artwork.quaternion.setFromAxisAngle(AXLE, angle);
+    onTyre.forEach((sp, i) => {
+      const r = atRest[i];
+      sp.center.copy(r.center).sub(hub).applyAxisAngle(AXLE, angle).add(hub);
+      sp.right.copy(r.right).applyAxisAngle(AXLE, angle); sp.up.copy(r.up).applyAxisAngle(AXLE, angle);
+      sp.roll = Math.max(-0.7, Math.min(0.7, -Math.atan2(-sp.right.y, -sp.right.z)));
+    });
+  };
+
+  /**
+   * Sections that take their entries one at a time, turning the car to each one's logo as it scrolls in.
+   * `room` is how far back to stand (1 = as tight as hovering the logo; the tyre's are set so it stays one size); `turn` is where the wheel is, in
+   * degrees, rolling forwards; `sy` shifts the logo down the window. A stop with no logo uses the section's own shot. `swing` is where the next entry's top is on
+   * screen (fractions of the window) when the move toward it finishes and starts.
+   */
+  type Stop = { logo?: string; room?: number; turn?: number; sy?: number };
+  const tours = [
+    { shot: 'experience', swing: [0.58, 1.04], entries: ['funnel', 'wolters-kluwer', 'within3'], stops: [{ logo: 'funnel', room: 1.9 }, {}, { logo: 'within3', room: 1.45 }] as Stop[] },
+    // Rev is lettered to read at the bottom of the tyre, so the wheel rolls all the way round for it.
+    { shot: 'leadership', swing: [0.6, 0.96], entries: ['burrow', 'forge', 'acm', 'rev'], stops: [{ logo: 'burrow', room: 1.12, turn: 0, sy: -0.15 }, { logo: 'forge', room: 1.65, turn: 90, sy: -0.15 }, { logo: 'acm', room: 2.85, turn: 270, sy: -0.15 }, { logo: 'rev', room: 1.42, turn: 360, sy: 0.12 }] as Stop[] },
+  ].map((tour) => ({
+    ...tour, at: 0,
+    els: tour.entries.map((id) => document.querySelector<HTMLElement>(`#${tour.shot} article[data-logo="${id}"]`)),
+    /** How far through the stops the scroll is: 0 = the first, 1.5 = halfway from the second to the third. */
+    now() { return this.els.slice(1).reduce((n, el) => n + (el ? 1 - step(this.swing[0], this.swing[1], el.getBoundingClientRect().top / innerHeight) : 0), 0); },
+  }));
   const cur: Pose = { ...poses[0], target: poses[0].target.clone() };
   let curP = 0;
   const dir = new THREE.Vector3();
@@ -205,6 +253,28 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
   };
   const ease = (x: number) => x * x * (3 - 2 * x);
 
+  /** Where the camera stands at one stop of a tour, with the wheel already turned for it. */
+  const stopPose = (stop: Stop): Pose => {
+    const now = { ...cur, target: cur.target.clone() }, sp = spots.find((x) => x.id === stop.logo);
+    if (!sp) return now;
+    const i = onTyre.indexOf(sp), az = Math.atan2(sp.view.x, sp.view.z);
+    const target = i < 0 ? sp.center.clone() : atRest[i].center.clone().sub(hub).applyAxisAngle(AXLE, (stop.turn ?? 0) * DEG).add(hub);
+    return {
+      target, az: cur.az + Math.atan2(Math.sin(az - cur.az), Math.cos(az - cur.az)), el: Math.asin(sp.view.y), // the short way round
+      dist: (sp.width * 1.05 * (stop.room ?? 1)) / Math.sin(half), roll: i < 0 ? sp.roll : 0, sx: sp.sx, sy: stop.sy ?? 0,
+    };
+  };
+  /** Moves the camera `amt` of the way (0..1) from where it is to square-on with a logo. */
+  const faceLogo = (sp: Spot, amt: number) => {
+    const az = Math.atan2(sp.view.x, sp.view.z), el = Math.asin(sp.view.y);
+    let d = az - cur.az;
+    d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; // the short way round
+    cur.target.lerp(sp.center, amt);
+    cur.az += d * amt; cur.el = mix(cur.el, el, amt);
+    cur.dist = mix(cur.dist, (sp.width * 1.05) / Math.sin(half), amt);
+    cur.roll = mix(cur.roll, sp.roll, amt); cur.sx = mix(cur.sx, opts.capture ? 0 : sp.sx, amt); cur.sy = mix(cur.sy, 0, amt);
+  };
+
   const apply = (p: number) => {
     const i = Math.min(SHOTS.length - 2, Math.floor(p)), t = p - i;
     lastI = i; lastT = t;
@@ -213,18 +283,24 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     cur.az = mix(a.az, b.az, t); cur.el = mix(a.el, b.el, t); cur.dist = mix(a.dist, b.dist, t);
     cur.roll = mix(a.roll, b.roll, t); cur.sx = mix(a.sx, b.sx, t); cur.sy = mix(a.sy, b.sy, t);
 
+    const lit: [number, number][] = []; // logos being toured, and how strongly
+    for (const tour of opts.capture ? [] : tours) {
+      const k = Math.min(tour.stops.length - 2, Math.floor(tour.at)), f = tour.at - k, w = weightOf(tour.shot);
+      const [A, B] = [tour.stops[k], tour.stops[k + 1]];
+      if (A.turn !== undefined && B.turn !== undefined) turnWheel(mix(A.turn, B.turn, f) * DEG);
+      if (w <= 0) continue;
+      const a = stopPose(A), b = stopPose(B);
+      a.target.lerp(b.target, f);
+      for (const key of ['az', 'el', 'dist', 'roll', 'sx', 'sy'] as const) cur[key] = mix(cur[key], mix(a[key], b[key], f), w);
+      cur.target.lerp(a.target, w);
+      for (const [stop, amt] of [[A, 1 - f], [B, f]] as const) { const n = spots.findIndex((sp) => sp.id === stop.logo); if (n >= 0) lit.push([n, amt * w]); }
+    }
+
     // Swing round to a hovered logo: face it square-on, about a third of the screen wide, kept clear of
     // the text column like every other shot.
     const fe = shownIdx >= 0 ? ease(focusAmt) : 0;
     if (fe > 0) {
-      const sp = spots[shownIdx];
-      const az = Math.atan2(sp.view.x, sp.view.z), el = Math.asin(sp.view.y);
-      let d = az - cur.az;
-      d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; // the short way round
-      cur.target.lerp(sp.center, fe);
-      cur.az += d * fe; cur.el = mix(cur.el, el, fe);
-      cur.dist = mix(cur.dist, (sp.width * 1.05) / Math.sin(half), fe);
-      cur.roll = mix(cur.roll, sp.roll, fe); cur.sx = mix(cur.sx, opts.capture ? 0 : sp.sx, fe); cur.sy = mix(cur.sy, 0, fe);
+      faceLogo(spots[shownIdx], fe);
     }
 
     dir.set(Math.sin(cur.az) * Math.cos(cur.el), Math.sin(cur.el), Math.cos(cur.az) * Math.cos(cur.el));
@@ -251,6 +327,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
       const ch = mix(A.chrome, B.chrome, t);
       let gl = mix(A.glass, B.glass, t), gh = mix(A.ghost, B.ghost, t);
       // Bodywork right around a framed logo turns to glass, so the logo doesn't float on a faint outline.
+      for (const [n, amt] of lit) { const x = gh * amt * part.nearSpot[n]; gh -= x; gl += x; }
       if (fe > 0) { const x = gh * fe * part.nearSpot[shownIdx]; gh -= x; gl += x; }
       applyLook(part, ch, gl, gh);
     }
@@ -261,8 +338,10 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
   const frame = (now: number) => {
     queued = false;
     if (!running || paused) return;
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    // A frame's timestamp can be older than `last` after a stall; a negative step would throw the camera off.
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
     curP += (progress() - curP) * (1 - Math.exp(-dt * 7));
+    for (const tour of tours) tour.at += (tour.now() - tour.at) * (1 - Math.exp(-dt * 7));
     if (focusIdx >= 0 && weightOf(spots[focusIdx].shot) < 0.6) setFocus(null); // scrolled away
     // Swing back out before moving to a different logo.
     const want = focusIdx >= 0 && focusIdx === shownIdx ? 1 : 0;
@@ -346,7 +425,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     const tagged = target.closest?.('[data-logo]') as HTMLElement | null;
     if (tagged) { root.style.cursor = ''; setFocus(tagged.dataset.logo!); return; }
     // Over the text column, the wordmark or the title: let go.
-    if (target.closest?.('.body, .title, .wordmark, .strip')) { root.style.cursor = ''; setFocus(null); return; }
+    if (target.closest?.('.body, .title, .bar, .wordmark, .strip')) { root.style.cursor = ''; setFocus(null); return; }
     ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const live = spots.filter((sp) => weightOf(sp.shot) > 0.85);
@@ -382,7 +461,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     running = !document.hidden;
     if (running) { last = performance.now(); wake(); }
   });
-  curP = progress();
+  curP = progress(); for (const tour of tours) tour.at = tour.now();
   wake();
   // The intro pauses this scene while it covers the page, so the two never compete for the GPU.
   return {

@@ -1,4 +1,5 @@
 import type { Hero } from './scene';
+import { startSections } from './sections';
 
 const root = document.documentElement;
 const capture = new URLSearchParams(location.search).has('capture');
@@ -25,6 +26,7 @@ if (root.classList.contains('live')) {
     });
 }
 
+if (!capture) startSections(root.classList.contains('live'));
 if (root.classList.contains('intro')) opening();
 else if (root.classList.contains('intro-fade')) markSeen();
 

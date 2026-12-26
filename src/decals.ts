@@ -178,8 +178,9 @@ function decalMaterial(tex: THREE.Texture, color: string, metalness: number, rou
   });
 }
 
-export async function addDecals(scene: THREE.Scene, car: THREE.Object3D) {
-  const [, burrow, acm, wk, funnel, forge, rev] = await Promise.all([
+/** `skip` lists logos to leave off the car. */
+export async function addDecals(scene: THREE.Scene, car: THREE.Object3D, skip: string[] = []) {
+  const [, burrow, acm, wk, funnel, forge, rev, within3] = await Promise.all([
     document.fonts.load(`800 64px ${FONT}`),
     loadImage('/logos/burrow.png'),
     loadImage('/logos/acm.png'),
@@ -187,6 +188,7 @@ export async function addDecals(scene: THREE.Scene, car: THREE.Object3D) {
     loadImage('/logos/funnel.png'),
     loadImage('/logos/forge.png'),
     loadImage('/logos/rev.png'),
+    loadImage('/logos/within3.png'),
   ]);
   const byName = (re: RegExp) => {
     const out: THREE.Mesh[] = [];
@@ -251,7 +253,7 @@ export async function addDecals(scene: THREE.Scene, car: THREE.Object3D) {
     }
   } else console.warn('[decals] TIRE_LF not found');
 
-  // Experience: placed like real sponsor slots on a current F1 car. Both can be hovered (see Spot).
+  // Experience: placed like real sponsor slots on a current F1 car. All can be hovered (see Spot).
   const mats: THREE.Material[] = [];
 
   // Wolters Kluwer runs across the rear wing's upper element (x +-0.36 m, y 0.875-0.985 m, z ~-2.25),
@@ -289,6 +291,26 @@ export async function addDecals(scene: THREE.Scene, car: THREE.Object3D) {
       });
     }
   } else console.warn('[decals] sidepod not found');
+
+  // Within3 goes on the engine cover, on the flat panel below the air intake (x ~0.03-0.1 m, y 0.7-0.9 m,
+  // z -0.4 to -1 m on the car's left), above and behind Funnel.
+  const ey = 0.79, ez = -0.71;
+  ray.set(new THREE.Vector3(2, ey, ez), new THREE.Vector3(-1, 0, 0));
+  const cover = ray.intersectObjects(all, false)[0];
+  if (skip.includes('within3')) { /* left off */ } else if (cover && cover.point.x > 0.02 && cover.point.x < 0.2) {
+    const ew = 0.56, eh = 0.18;
+    const mat = decalMaterial(logoTexture(within3, ew, eh), SILVER, 0.35, 0.35);
+    const centre = new THREE.Vector3(cover.point.x, ey, ez);
+    const meshes = project(scene, all, centre, FROM_LEFT, new THREE.Vector3(ew, ew, 0.14), mat);
+    if (meshes.length) {
+      mats.push(mat);
+      const { lw, lh } = logoSize(within3, ew, eh);
+      spots.push({
+        id: 'within3', shot: 'experience', meshes, center: centre, view: new THREE.Vector3(1, 0.22, -0.42).normalize(),
+        right: new THREE.Vector3(0, 0, -1), up: new THREE.Vector3(0, 1, 0), width: lw, height: lh, sx: 0.2, roll: 0,
+      });
+    }
+  } else console.warn('[decals] engine cover not found');
 
   if (mats.length) decals.push({ shot: 'experience', materials: mats });
 

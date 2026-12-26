@@ -45,6 +45,17 @@
   <canvas id="stage" aria-hidden="true"></canvas>
   <div class="vignette" aria-hidden="true"></div>
 
+  <!-- Says where you are once you're past the opening cover (wide screens). -->
+  <header class="bar">
+    <a class="wordmark" href="#top" aria-label="Sohum Balsara, back to top"><span>Sohum</span><span>Balsara</span></a>
+    <nav aria-label="Page sections">
+      <a href="#projects">Projects</a>
+      <a href="#experience">Experience</a>
+      <a href="#leadership">Leadership</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
 
   <main id="top">
     <!-- The opening makes this track tall and pins the cover inside it, so the donut has something to
@@ -74,126 +85,178 @@
     </div>
 
     <section class="cover" id="projects" data-shot="projects">
-      <a class="wordmark" href="#top" aria-hidden="true" tabindex="-1"><span>Sohum</span><span>Balsara</span></a>
       <picture class="frame">
         <source media="(min-width: 768px)" srcset="/frames/projects-wide.webp">
         <img src="/frames/projects.webp" alt="" width="1080" height="1350" loading="lazy">
       </picture>
-      <div class="title">
-        <h2>Projects</h2>
-        <p class="dateline">June and July<br>2026</p>
-      </div>
       <div class="body body--right">
+        <header class="head">
+          <h2>Projects</h2>
+          <p class="dateline">June to November 2026</p>
+        </header>
+        <article>
+          <h3>Earshot</h3>
+          <p class="meta">Team of five · November 2026</p>
+          <p>A clip-on AI scribe for ambulance crews. It transcribes the call and drafts the patient care report, all <strong>without an internet connection</strong>. I wrote the clip's firmware: recording and compressing the audio, its Bluetooth link to the tablet, and its button controls.</p>
+          <ul>
+            <li><strong>Won first place</strong> out of 17 teams, and $10,000, at <a href="https://news.northeastern.edu/2026/11/23/ai-scribe-for-ems-hackathon/">Northeastern's 300 hackathon</a>.</li>
+            <li>Named one of the <strong>&ldquo;10 founders who owned 2026&rdquo;</strong> by <a href="https://www.instagram.com/p/DhS5qG_CFJL/?img_index=11">Northeastern Global News</a>.</li>
+            <li><strong>Featured in <a href="https://www.forbes.com/sites/johnwerner/2026/11/20/northeastern-to-put-a-research-hub-in-horticulture-hall/">Forbes</a></strong>.</li>
+          </ul>
+        </article>
         <article>
           <h3><a href="https://github.com/sbalsara05/formula-function">Formula Function</a></h3>
           <p class="meta">Solo build · June 2026</p>
-          <p>A motorsport analytics platform for F1, F2 and F3. It reconstructs driver telemetry (steering, brake, throttle, speed and racing line) from onboard video with a custom computer vision pipeline in Python and OpenCV.</p>
+          <p>A motorsport analytics platform for F1, F2 and F3. It <strong>reconstructs driver telemetry</strong> (steering, brake, throttle, speed and racing line) from onboard video with a custom computer vision pipeline in Python and OpenCV.</p>
           <p>Next.js frontend with driver, team, venue and lap-comparison pages. FastAPI backend seeded with Jolpica and OpenF1 data through Supabase, deployed on every push to main.</p>
         </article>
         <article>
           <h3><a href="https://github.com/shourya0523/DICOM">Federated DICOM Search</a></h3>
           <p class="meta">Red Hat healthcare hackathon · July 2026</p>
-          <p>A zero-trust federated search platform that lets researchers find de-identified medical imaging across 3 simulated hospital nodes without centralizing PHI.</p>
-          <p>I integrated single sign-on, wrote client-side code, and architected the JWT authentication and role-based authorization that enforce each hospital's own access rules.</p>
+          <p>A zero-trust federated search platform that lets researchers find <strong>de-identified medical imaging across 3 simulated hospital nodes</strong> without centralizing PHI.</p>
+          <p>I integrated single sign-on, wrote client-side code, and architected the <strong>JWT authentication and role-based authorization</strong> that enforce each hospital's own access rules.</p>
         </article>
       </div>
-      <p class="strip" aria-hidden="true"><span></span><span>Portfolio · CS + Finance · Northeastern</span></p>
     </section>
 
     <section class="cover" id="experience" data-shot="experience">
-      <a class="wordmark" href="#top" aria-hidden="true" tabindex="-1"><span>Sohum</span><span>Balsara</span></a>
       <picture class="frame">
         <source media="(min-width: 768px)" srcset="/frames/experience-wide.webp">
         <img src="/frames/experience.webp" alt="" width="1080" height="1350" loading="lazy">
       </picture>
-      <div class="title">
-        <h2>Experience</h2>
-        <p class="dateline">Boston<br>January 2026 to present</p>
-      </div>
       <div class="body body--left">
+        <header class="head">
+          <h2>Experience</h2>
+          <p class="dateline">Boston · January 2026 to present</p>
+        </header>
         <article data-logo="funnel" tabindex="0">
           <h3>Funnel</h3>
-          <p class="meta">Integration Engineer · Incoming</p>
+          <p class="meta">Integration Engineer · Incoming co-op</p>
+          <p>Joining to build integrations on the <strong>connector platform</strong>.</p>
         </article>
         <article data-logo="wolters-kluwer" tabindex="0">
           <h3>Wolters Kluwer</h3>
           <p class="meta">DevOps Software Engineer · Jan 2026 to present</p>
           <ul>
-            <li>Built and maintain 100+ Jenkins CI/CD pipelines in Groovy across engineering teams.</li>
-            <li>Led the SonarQube rollout end to end, deployed through ArgoCD-managed Kubernetes Helm charts and Jenkins. It removed 100+ hours of manual developer effort a week.</li>
-            <li>Wrote build and deployment jobs for the CQL Authoring Tool's Node.js and TypeScript backend on AWS ECS Fargate. The tool saves UTD developers 20 hours a week.</li>
-            <li>Created the pipeline and documentation for a Bitbucket-to-GitHub pilot that enabled migration of 40+ ACDS repositories.</li>
+            <li>Built and maintain <strong>100+ Jenkins CI/CD pipelines</strong> in Groovy across engineering teams.</li>
+            <li>Led the SonarQube rollout end to end, deployed through ArgoCD-managed Kubernetes Helm charts and Jenkins. It <strong>removed 100+ hours of manual developer effort a week</strong>.</li>
+            <li>Wrote build and deployment jobs for the CQL Authoring Tool's Node.js and TypeScript backend on AWS ECS Fargate. The tool <strong>saves UTD developers 20 hours a week</strong>.</li>
+            <li>Created the pipeline and documentation for a Bitbucket-to-GitHub pilot that enabled <strong>migration of 40+ ACDS repositories</strong>.</li>
           </ul>
         </article>
         <article>
           <h3>Orixion</h3>
           <p class="meta">Founding Engineer · May 2026 to present</p>
           <ul>
-            <li>Built an AI meeting notetaker on Recall.ai and GPT-4o-mini, used across 20+ client meetings.</li>
-            <li>Built an insights engine with RAG and LLM workflows over account, meeting and KPI data for 150+ pharmaceutical accounts.</li>
-            <li>Designed the React, Tailwind and Radix/shadcn dashboards. Client engagement rose 30%.</li>
-            <li>Integrated Microsoft Graph email and calendar sync across 40+ meetings, cutting meeting delays by 20%.</li>
+            <li>Built an <strong>AI meeting notetaker</strong> on Recall.ai and GPT-4o-mini, used across <strong>20+ client meetings</strong>.</li>
+            <li>Built an <strong>insights engine with RAG and LLM workflows</strong> over account, meeting and KPI data for <strong>150+ pharmaceutical accounts</strong>.</li>
+            <li>Designed the React, Tailwind and Radix/shadcn dashboards. <strong>Client engagement rose 30%</strong>.</li>
+            <li>Integrated Microsoft Graph email and calendar sync across 40+ meetings, <strong>cutting meeting delays by 20%</strong>.</li>
+          </ul>
+        </article>
+        <article data-logo="within3" tabindex="0">
+          <h3>Within3</h3>
+          <p class="meta">Application Support Manager and Solution Architect&nbsp;· Current</p>
+          <ul>
+            <li>Helping <strong>revamp most of the company's applications</strong>, which life sciences teams use to gather expert insight.</li>
+            <li>Updating the infrastructure for <strong>almost all of its clients</strong>, including some of the world's largest pharmaceutical companies.</li>
           </ul>
         </article>
       </div>
-      <p class="strip" aria-hidden="true"><span></span><span>Portfolio · CS + Finance · Northeastern</span></p>
     </section>
 
     <section class="cover" id="leadership" data-shot="leadership">
-      <a class="wordmark" href="#top" aria-hidden="true" tabindex="-1"><span>Sohum</span><span>Balsara</span></a>
       <picture class="frame">
         <source media="(min-width: 768px)" srcset="/frames/leadership-wide.webp">
         <img src="/frames/leadership.webp" alt="" width="1080" height="1350" loading="lazy">
       </picture>
-      <div class="title">
-        <h2>Leadership</h2>
-        <p class="dateline">Boston<br>August 2024 to present</p>
-      </div>
       <div class="body body--right">
+        <header class="head">
+          <h2>Leadership</h2>
+          <p class="dateline">Boston · August 2024 to present</p>
+        </header>
         <article data-logo="burrow" tabindex="0">
           <h3>Founder, Burrow Housing</h3>
           <p class="meta">A live student housing platform</p>
           <ul>
-            <li>Co-founded the company and led product strategy and user research, onboarding 120+ students at Northeastern.</li>
-            <li>Designed an ambassador program that helped out-of-state and international students sublease with confidence.</li>
-            <li>Set up Docker Compose infrastructure on DigitalOcean and GitHub Actions CI/CD for a team of five developers, with near-zero-downtime deployments.</li>
-            <li>Built the backend routes, APIs and database architecture, plus contract management and Student Beans verification.</li>
-            <li>Integrated Stream Chat and Brevo, used by 100 Burrow users.</li>
+            <li>Co-founded the company and led product strategy and user research, <strong>onboarding 120+ students</strong> at Northeastern.</li>
+            <li>Designed an <strong>ambassador program</strong> that helped out-of-state and international students sublease with confidence.</li>
+            <li>Set up Docker Compose infrastructure on DigitalOcean and GitHub Actions CI/CD for a team of five developers, with <strong>near-zero-downtime deployments</strong>.</li>
+            <li>Built the <strong>backend routes, APIs and database architecture</strong>, plus contract management and Student Beans verification.</li>
+            <li>Integrated Stream Chat and Brevo, <strong>used by 100 Burrow users</strong>.</li>
           </ul>
         </article>
         <article data-logo="forge" tabindex="0">
           <h3>Forge</h3>
           <p class="meta">Software Team Lead · Current</p>
+          <p><strong>Leading a software team</strong>, after two terms as a member of Forge's Product Lab.</p>
+        </article>
+        <article data-logo="acm" tabindex="0">
+          <h3>ACM Student Chapter</h3>
+          <p class="meta">Tech Lead · Previously</p>
+          <p>Led the technical work for RICOVR Healthcare, creating <strong>mobile and web apps for XALIVA</strong>, its rapid saliva testing product.</p>
         </article>
         <article data-logo="rev" tabindex="0">
           <h3>Rev</h3>
           <p class="meta">Vice President · Previously</p>
+          <p>A community of researchers, engineers, entrepreneurs and creatives who build extraordinary things together.</p>
+          <ul>
+            <li>Helped create <strong>Northeastern's largest hackathon</strong>.</li>
+            <li>Helped select a cohort whose members went on to be <strong>funded by VCs and featured in Forbes</strong>.</li>
+            <li>Took part as a member of <strong>cohorts 4 and 5</strong>.</li>
+          </ul>
         </article>
       </div>
-      <p class="strip" aria-hidden="true"><span></span><span>Portfolio · CS + Finance · Northeastern</span></p>
     </section>
 
-    <section class="cover" id="contact" data-shot="about">
-      <a class="wordmark" href="#top" aria-hidden="true" tabindex="-1"><span>Sohum</span><span>Balsara</span></a>
+    <section class="cover" id="about" data-shot="about">
       <picture class="frame">
         <source media="(min-width: 768px)" srcset="/frames/about-wide.webp">
         <img src="/frames/about.webp" alt="" width="1080" height="1350" loading="lazy">
       </picture>
-      <div class="title">
-        <h2>About<br>Contact</h2>
-        <p class="dateline">Northeastern University<br>Class of 2027</p>
-      </div>
       <div class="body body--left">
+        <header class="head">
+          <h2>About</h2>
+          <p class="dateline">Northeastern University · Class of 2027</p>
+        </header>
+        <p class="lede">I build software that takes busywork off people with harder things to do, from ambulance crews to engineering teams.</p>
+        <article>
+          <h3>Earshot</h3>
+          <p class="meta">First place, 300 Hackathon · Nov 2026</p>
+          <p>An AI scribe that writes up the call for ambulance crews, so they can <strong>spend more time on patients and less on paperwork</strong>. I wrote the firmware for the clip that records it.</p>
+        </article>
+        <article>
+          <h3>Wolters Kluwer</h3>
+          <p class="meta">DevOps Software Engineer · Jan 2026 to present</p>
+          <p>I build the pipelines other engineers ship with, more than 100 of them. The code-quality rollout I led <strong>saves 100+ hours of manual work every week</strong>.</p>
+        </article>
+        <article>
+          <h3>Within3</h3>
+          <p class="meta">Application Support Manager and Solution Architect&nbsp;· Current</p>
+          <p>I help modernize the software and infrastructure that <strong>some of the world's largest pharmaceutical companies</strong> use to learn from medical experts.</p>
+        </article>
         <article>
           <h3>Northeastern University</h3>
           <p class="meta">BS, Computer Science and Finance, Fintech concentration · GPA 3.8 / 4.0</p>
-          <p>Coursework in data structures and algorithms, object-oriented design, cloud computing and database design. AWS Academy Graduate.</p>
+          <p>AWS Academy Graduate, with coursework in algorithms, object-oriented design, cloud computing and database design.</p>
         </article>
         <dl class="stack">
           <div><dt>Languages</dt><dd>Python, Java, TypeScript, JavaScript, SQL, Groovy, Bash</dd></div>
           <div><dt>Frameworks</dt><dd>React, React Native, Next.js, Node.js, FastAPI, Flask, Three.js</dd></div>
           <div><dt>Platforms</dt><dd>AWS, Kubernetes, Helm, Docker, Jenkins, ArgoCD, Terraform, Ansible</dd></div>
         </dl>
+      </div>
+    </section>
+
+    <section class="cover" id="contact" data-shot="contact">
+      <picture class="frame">
+        <source media="(min-width: 768px)" srcset="/frames/contact-wide.webp">
+        <img src="/frames/contact.webp" alt="" width="1080" height="1350" loading="lazy">
+      </picture>
+      <div class="body body--right">
+        <header class="head">
+          <h2>Contact</h2>
+        </header>
         <p class="contact">
           <a class="mail" href="mailto:sohum@sohumbalsara.com">sohum@sohumbalsara.com</a>
           <span class="links">
@@ -203,7 +266,6 @@
         </p>
         <p class="note">Based in Boston and open to relocation.</p>
       </div>
-      <p class="strip" aria-hidden="true"><span></span><span>Portfolio · CS + Finance · Northeastern</span></p>
     </section>
   </main>
 
@@ -217,7 +279,13 @@
     </div>
     <div class="logo-card" data-logo="funnel">
       <p class="logo-card__name">Funnel</p>
-      <p class="meta">Integration Engineer · Incoming</p>
+      <p class="meta">Integration Engineer · Incoming co-op</p>
+      <p>Joining to build integrations on the connector platform.</p>
+    </div>
+    <div class="logo-card" data-logo="within3">
+      <p class="logo-card__name">Within3</p>
+      <p class="meta">Application Support Manager and Solution Architect</p>
+      <p>Helps revamp the company's applications and update the infrastructure behind almost all of its clients.</p>
     </div>
     <div class="logo-card" data-logo="burrow">
       <p class="logo-card__name">Burrow Housing</p>
@@ -226,14 +294,18 @@
     </div>
     <div class="logo-card" data-logo="acm">
       <p class="logo-card__name">ACM Student Chapter</p>
+      <p class="meta">Tech Lead · Previously</p>
+      <p>Led the technical work on mobile and web apps for RICOVR Healthcare's XALIVA product.</p>
     </div>
     <div class="logo-card" data-logo="forge">
       <p class="logo-card__name">Forge</p>
       <p class="meta">Software Team Lead · Current</p>
+      <p>Leads a software team, after two terms in the Product Lab.</p>
     </div>
     <div class="logo-card" data-logo="rev">
       <p class="logo-card__name">Rev</p>
       <p class="meta">Vice President · Previously</p>
+      <p>Helped create Northeastern's largest hackathon and select a cohort of builders. Member of cohorts 4 and 5.</p>
     </div>
   </div>
 
