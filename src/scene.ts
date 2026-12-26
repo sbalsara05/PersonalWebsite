@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { addDecals, setDecalWeights, type Spot } from './decals';
 import { makeFloor } from './floor';
+import { applyLook, makeMaterial, REGION } from './look';
+import { HERO_CHROME, HIDDEN, RUBBER, loadCar } from './model';
+import { makeEnvironment } from './studio';
 
-const MODEL_URL = '/models/car.glb';
 const DEG = Math.PI / 180;
 
 /** One camera "cover" per section. `focus` matches node names in car.glb. */
@@ -33,21 +33,6 @@ const SHOTS: Shot[] = [
   { id: 'about', focus: /^(COCKPIT_HR|STEER_HR)$/, az: 170, el: 48, roll: 0, fit: 0.85, shift: [0.2, 0] },
 ];
 
-// Running gear that stays chrome on the opening cover, while the bodywork is glass.
-const HERO_CHROME = /^(WHEEL|RIM|SUSP|DISC|SUP|HUB)_|^DRS_|^STEER_HR$|^Mirror_/;
-const RUBBER = /^TIRE_/;
-// The model ships with sponsor decals and badges as geometry. They are not shown.
-const HIDDEN = /logo|badge|label|plaque|Formula_FSR/i;
-
-// Three looks, blended per part as the camera moves, after the 2006 programme covers:
-// the part on show is mirror chrome, the bodywork around it is clear tinted glass you can see the
-// chrome through, and the far end of the car fades to a faint ghost.
-const C_CHROME = new THREE.Color('#eceef3');
-const C_GLASS = new THREE.Color('#d0c4fa');
-const C_GHOST = new THREE.Color('#f4f1fb');
-const C_RUBBER = new THREE.Color('#0b0a10');
-const C_RIM = new THREE.Color('#8a5cff');
-
 type Look = { chrome: number; glass: number; ghost: number };
 
 type Part = {
@@ -64,91 +49,6 @@ type Part = {
 };
 
 type Pose = { target: THREE.Vector3; az: number; el: number; dist: number; roll: number; sx: number; sy: number };
-
-const REGION = { min: { value: new THREE.Vector3() }, max: { value: new THREE.Vector3() }, amt: { value: 0 } };
-
-function makeMaterial(rim: { value: number }) {
-  const mat = new THREE.MeshPhysicalMaterial({
-    color: C_GLASS.clone(), metalness: 0, roughness: 0.04,
-    transmission: 1, thickness: 0.2, ior: 1.3,
-    clearcoat: 1, clearcoatRoughness: 0.03,
-  });
-  // Inside the region box (rear-wing cover) a surface becomes opaque mirror chrome even when its mesh
-  // runs the length of the car. Transmission is set inside three's own chunk, so patch it there.
-  const transmissionChunk = THREE.ShaderChunk.transmission_fragment.replace(
-    'material.transmission = transmission;',
-    'material.transmission = transmission * (1.0 - regW);',
-  );
-  // Fresnel rim: a violet edge glow that follows the silhouette of every part.
-  mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uRim: rim, uRimColor: { value: C_RIM }, uRegMin: REGION.min, uRegMax: REGION.max, uReg: REGION.amt });
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vXrayWorld;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvXrayWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        uniform float uRim; uniform vec3 uRimColor;
-        uniform vec3 uRegMin; uniform vec3 uRegMax; uniform float uReg;
-        varying vec3 vXrayWorld;
-        float xrayRegion() {
-          vec3 e = vec3(0.05);
-          vec3 a = smoothstep(uRegMin - e, uRegMin + e, vXrayWorld);
-          vec3 b = 1.0 - smoothstep(uRegMax - e, uRegMax + e, vXrayWorld);
-          return uReg * a.x * a.y * a.z * b.x * b.y * b.z;
-        }`,
-      )
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat regW = xrayRegion();\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.925, 0.933, 0.953), regW);')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.03, regW);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 1.0, regW);')
-      .replace('#include <transmission_fragment>', transmissionChunk)
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        float rimF = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.6);
-        totalEmissiveRadiance += uRimColor * rimF * mix(uRim, 0.12, regW);`,
-      );
-  };
-  mat.customProgramCacheKey = () => 'xray-chrome-glass';
-  return mat;
-}
-
-/**
- * A hard-edged studio for the chrome to reflect: a bright sky that ramps up to a black horizon line,
- * a dim floor, and narrow white strip lights. Mirror chrome reads as chrome because of those sharp
- * light and dark bands; a soft, even studio makes it look like grey paint.
- */
-function makeEnvironment(renderer: THREE.WebGLRenderer) {
-  const env = new THREE.Scene();
-  const dome = new THREE.SphereGeometry(30, 64, 160);
-  const pos = dome.attributes.position;
-  const col = new Float32Array(pos.count * 3);
-  const sky = new THREE.Color('#d9d6e6'), floor = new THREE.Color('#2a2a30'), c = new THREE.Color();
-  for (let v = 0; v < pos.count; v++) {
-    const y = pos.getY(v) / 30; // -1 floor .. 1 zenith
-    if (y > 0.04) c.copy(sky).multiplyScalar(mix(2.6, 0.35, Math.pow((y - 0.04) / 0.96, 0.55))); // bright at the horizon, dimmer overhead
-    else if (y > -0.02) c.setRGB(0.004, 0.003, 0.008); // the black horizon line
-    else c.copy(floor).multiplyScalar(Math.min(1, (-y - 0.02) * 4)); // dark under the horizon, then the floor
-    col.set([c.r, c.g, c.b], v * 3);
-  }
-  dome.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  env.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
-
-  const strip = (color: string, gain: number, w: number, h: number, p: [number, number, number]) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(gain), side: THREE.DoubleSide }));
-    m.position.set(...p); m.lookAt(0, 0, 0); env.add(m);
-  };
-  strip('#ffffff', 14, 1.1, 18, [-9, 10, 6]); // tall strips: the thin white lines along chrome edges
-  strip('#ffffff', 12, 1.1, 18, [10, 9, -5]);
-  strip('#ffffff', 16, 22, 1.4, [0, 18, 0]); // overhead bar
-  strip('#ffffff', 9, 0.8, 14, [3, 6, 15]);
-  strip('#ffffff', 9, 0.8, 14, [-4, 6, -15]);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const tex = pmrem.fromScene(env, 0).texture;
-  pmrem.dispose();
-  return tex;
-}
 
 function makeBackdrop() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 512;
@@ -176,7 +76,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
   const key = new THREE.DirectionalLight('#eceaf2', 1.4); key.position.set(3, 8, 4); scene.add(key);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 80);
 
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(MODEL_URL);
+  const gltf = await loadCar();
   const car = gltf.scene.getObjectByName('car') ?? gltf.scene;
   scene.add(gltf.scene);
   scene.updateMatrixWorld(true);
@@ -189,10 +89,10 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     const names: string[] = [];
     for (let n: THREE.Object3D | null = mesh; n && n !== car.parent; n = n.parent) names.push(n.name);
     if (names.some((n) => HIDDEN.test(n))) { mesh.visible = false; return; }
-    const rim = { value: 1 };
+    const rim = { value: 1 }, rubber = names.some((n) => RUBBER.test(n));
     const part: Part = {
-      mat: makeMaterial(rim), rim, regionHit: [],
-      rubber: names.some((n) => RUBBER.test(n)),
+      mat: makeMaterial(rim, rubber), rim, regionHit: [],
+      rubber,
       heroChrome: names.some((n) => HERO_CHROME.test(n)),
       inFocus: SHOTS.map((s) => (s.focus ? names.some((n) => s.focus!.test(n)) : true)),
       near: [],
@@ -200,10 +100,6 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
       box: new THREE.Box3().setFromObject(mesh),
       names,
     };
-    if (part.rubber) {
-      const m = part.mat;
-      m.transmission = 0; m.color.copy(C_RUBBER); m.roughness = 0.5; m.clearcoat = 0.08; m.clearcoatRoughness = 0.4;
-    }
     mesh.material = part.mat;
     parts.push(part);
   });
@@ -297,7 +193,6 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     return centers.length - 1;
   };
 
-  const _c = new THREE.Color();
   const cur: Pose = { ...poses[0], target: poses[0].target.clone() };
   let curP = 0;
   const dir = new THREE.Vector3();
@@ -357,38 +252,15 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
       let gl = mix(A.glass, B.glass, t), gh = mix(A.ghost, B.ghost, t);
       // Bodywork right around a framed logo turns to glass, so the logo doesn't float on a faint outline.
       if (fe > 0) { const x = gh * fe * part.nearSpot[shownIdx]; gh -= x; gl += x; }
-      const m = part.mat;
-      if (part.rubber) {
-        // Dark tyres with a soft sheen, fading back with everything else when far from the shot.
-        m.envMapIntensity = mix(0.45, 0.1, gh);
-        m.clearcoat = 0.08 * (1 - gh);
-        part.rim.value = mix(0.5, 0.15, gh) + 0.3 * ch;
-        continue;
-      }
-      // Opaque chrome sits in the buffer that glass refracts, so it shows through the bodywork.
-      const solid = ch > 0.98;
-      if (solid !== (m.transmission === 0)) m.needsUpdate = true;
-      m.transmission = solid ? 0 : 1;
-      m.metalness = ch;
-      m.roughness = ch * 0.03 + gl * 0.04 + gh * 0.1;
-      m.color.setRGB(0, 0, 0)
-        .add(_c.copy(C_CHROME).multiplyScalar(ch))
-        .add(_c.copy(C_GLASS).multiplyScalar(gl))
-        .add(_c.copy(C_GHOST).multiplyScalar(gh));
-      m.thickness = gl * 0.2;
-      // Glass reflects only a little face-on (fresnel brightens its edges), so it reads as see-through
-      // and the chrome behind it stays the brightest thing in frame.
-      m.envMapIntensity = ch * 1.4 + gl * 0.4 + gh * 0.04;
-      m.specularIntensity = ch + gl * 0.22 + gh * 0.08;
-      m.clearcoat = gl * 0.35;
-      part.rim.value = ch * 0.1 + gl * 0.35 + gh * 0.16;
+      applyLook(part, ch, gl, gh);
     }
   };
 
   let last = performance.now();
-  let running = true;
+  let running = true, paused = false, queued = false;
   const frame = (now: number) => {
-    if (!running) return;
+    queued = false;
+    if (!running || paused) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     curP += (progress() - curP) * (1 - Math.exp(-dt * 7));
     if (focusIdx >= 0 && weightOf(spots[focusIdx].shot) < 0.6) setFocus(null); // scrolled away
@@ -399,8 +271,9 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     apply(curP);
     renderer.render(scene, camera);
     placeCards();
-    requestAnimationFrame(frame);
+    wake();
   };
+  const wake = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
 
   if (opts.capture) {
     // Used by scripts/frames.mjs to render the stills that phones and reduced-motion visitors get.
@@ -412,7 +285,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
       return canvas.toDataURL('image/webp', 0.9);
     };
     apply(0); renderer.render(scene, camera);
-    return;
+    return null;
   }
 
   // ---- Hover focus: pointer, keyboard and the role cards -------------------------------------------
@@ -507,8 +380,15 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
   addEventListener('resize', () => { layout(); floor.resize(); });
   document.addEventListener('visibilitychange', () => {
     running = !document.hidden;
-    if (running) { last = performance.now(); requestAnimationFrame(frame); }
+    if (running) { last = performance.now(); wake(); }
   });
   curP = progress();
-  requestAnimationFrame(frame);
+  wake();
+  // The intro pauses this scene while it covers the page, so the two never compete for the GPU.
+  return {
+    pause() { paused = true; },
+    resume() { if (paused) { paused = false; last = performance.now(); wake(); } },
+  };
 }
+
+export type Hero = NonNullable<Awaited<ReturnType<typeof start>>>;

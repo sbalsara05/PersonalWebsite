@@ -169,5 +169,46 @@ article li { padding-left: 0.9rem; border-left: 1px solid rgba(178, 150, 255, 0.
 .live article[data-logo].is-focused { background: rgba(178, 150, 255, 0.08); box-shadow: 0 0 0 8px rgba(178, 150, 255, 0.08); }
 article[data-logo]:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
 
+/* Opening donut: a cover over the finished page, scrubbed by the scroll. The hero is pinned under it for
+   the length of the track, so it fades in through the smoke in its final place. */
+.intro .track { height: 540svh; }
+.intro .cover--hero { position: sticky; top: 0; }
+#opening { display: none; position: fixed; inset: 0; z-index: 20; background: var(--ink); }
+.intro #opening, .intro-fade #opening { display: block; }
+#opening canvas { display: block; width: 100%; height: 100lvh; opacity: 0; transition: opacity 0.8s ease; } /* lvh: a phone's address bar sliding away mustn't resize it */
+#opening.is-playing canvas { opacity: 1; }
+/* The haze is solid, so the page can show through from here on. */
+#opening.is-clearing { background: none; pointer-events: none; }
+#opening.is-over { visibility: hidden; }
+#opening.is-skipped { opacity: 0; pointer-events: none; transition: opacity 0.4s ease; }
+.opening__skip {
+  position: absolute; right: var(--pad); bottom: max(var(--pad), env(safe-area-inset-bottom));
+  min-height: 2.75rem; padding: 0 1.25rem;
+  border: 1px solid rgba(178, 150, 255, 0.4); border-radius: 10px;
+  background: rgba(10, 7, 22, 0.72); color: #dcdde3;
+  font: 700 0.78rem/1 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+  font-stretch: 118%; letter-spacing: 0.08em; text-transform: uppercase;
+  cursor: pointer; transition: opacity 0.3s ease, background-color 0.2s ease;
+}
+.opening__skip:hover { background: rgba(32, 22, 66, 0.9); color: #fff; }
+.opening__skip:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.is-clearing .opening__skip { opacity: 0; }
+/* A thin line while the car downloads. It waits a moment, so fast visits never see it. */
+.opening__load { position: absolute; left: 50%; top: 50%; width: 7rem; height: 2px; margin-left: -3.5rem; overflow: hidden; background: rgba(178, 150, 255, 0.18); opacity: 0; animation: load-in 0.3s 0.6s ease forwards; }
+.opening__load::after { content: ''; position: absolute; inset: 0; background: var(--accent); animation: load-run 1.1s ease-in-out infinite; }
+#opening.is-playing .opening__load { display: none; }
+@keyframes load-in { to { opacity: 1; } }
+@keyframes load-run { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+/* The name and a cue to scroll, up front; both go as soon as the car does. Placed exactly over the hero's own. */
+.opening__title { position: absolute; inset: 0; pointer-events: none; }
+.opening__cue {
+  position: absolute; left: var(--pad); bottom: max(var(--pad), env(safe-area-inset-bottom)); /* opposite Skip, clear of the car */
+  font-size: 0.78rem; line-height: 2.75rem; font-weight: 700; font-stretch: 118%; letter-spacing: 0.08em; text-transform: uppercase; color: #dcdde3;
+}
+/* Reduced motion: no donut, just the cover fading off the hero. */
+.intro-fade #opening { pointer-events: none; animation: opening-out 0.45s 0.05s ease forwards; }
+.intro-fade #opening > * { display: none; }
+@keyframes opening-out { to { opacity: 0; visibility: hidden; } }
+
 /* Used only while rendering the still frames. */
 .capture main, .capture .vignette, .capture .logo-cards { display: none !important; }

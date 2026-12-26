@@ -10,15 +10,46 @@
   <script>
     // Live WebGL only on wide screens with motion allowed. Everything else gets rendered stills.
     if (!matchMedia('(max-width: 767px), (prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('live');
+    // The donut intro plays once per session, on a plain visit to the top of the page. Decided here, before
+    // the first paint, so the hero never flashes up first. Reduced motion gets a short fade instead.
+    // ?intro replays it (see src/intro/config.ts).
+    (function () {
+      var q = new URLSearchParams(location.search), root = document.documentElement, seen = false;
+      try { seen = !!sessionStorage.getItem('intro-seen'); } catch (e) {}
+      if (q.has('capture') || (!q.has('intro') && (seen || location.hash.length > 1))) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { root.classList.add('intro-fade'); return; }
+      root.classList.add('intro');
+      history.scrollRestoration = 'manual'; // a reload is shorter by the donut's scroll length
+      // Takes the donut's scroll length away without anything on screen moving. Also used by src/main.ts.
+      window.__dropIntro = function () {
+        var y = scrollY, track = document.querySelector('.track'), before = track.offsetHeight;
+        root.classList.remove('intro', 'intro-playing');
+        scrollTo({ top: Math.max(0, y - (before - track.offsetHeight)), behavior: 'instant' });
+      };
+      // Never leave a visitor stuck behind the cover on a bad connection.
+      setTimeout(function () {
+        if (!root.classList.contains('intro-playing')) window.__dropIntro();
+      }, 9000);
+    })();
   </script>
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
+  <!-- Opening donut, drawn over the real page by src/intro. Hidden unless <html> has an intro class. -->
+  <div id="opening">
+    <canvas aria-hidden="true"></canvas>
+    <span class="opening__load" aria-hidden="true"></span>
+    <div class="opening__title" aria-hidden="true"></div>
+    <button type="button" class="opening__skip">Skip</button>
+  </div>
   <canvas id="stage" aria-hidden="true"></canvas>
   <div class="vignette" aria-hidden="true"></div>
 
 
   <main id="top">
+    <!-- The opening makes this track tall and pins the cover inside it, so the donut has something to
+         scroll through. Without the opening it's just a wrapper. -->
+    <div class="track">
     <section class="cover cover--hero" id="intro" data-shot="hero">
       <a class="wordmark" href="#top" aria-label="Sohum Balsara, back to top"><span>Sohum</span><span>Balsara</span></a>
       <picture class="frame">
@@ -40,6 +71,7 @@
       </div>
       <p class="strip"><a href="https://github.com/sbalsara05">github.com/sbalsara05</a><span>Portfolio · CS + Finance · Northeastern</span></p>
     </section>
+    </div>
 
     <section class="cover" id="projects" data-shot="projects">
       <a class="wordmark" href="#top" aria-hidden="true" tabindex="-1"><span>Sohum</span><span>Balsara</span></a>
