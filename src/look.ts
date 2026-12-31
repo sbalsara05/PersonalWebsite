@@ -65,14 +65,15 @@ export function makeMaterial(rim: { value: number }, rubber = false) {
 
 const _c = new THREE.Color();
 const mix = THREE.MathUtils.lerp;
-/** Sets a part to a blend of chrome, glass and ghost (weights that add up to 1). */
-export function applyLook(part: { mat: THREE.MeshPhysicalMaterial; rim: { value: number }; rubber: boolean }, ch: number, gl: number, gh: number) {
+/** Sets a part to a blend of chrome, glass and ghost (weights that add up to 1). `gone` clears away what's left of it. */
+export function applyLook(part: { mat: THREE.MeshPhysicalMaterial; rim: { value: number }; rubber: boolean }, ch: number, gl: number, gh: number, gone = 0) {
   const m = part.mat;
   if (part.rubber) {
     // Dark tyres with a soft sheen, fading back with everything else when far from the shot.
     m.envMapIntensity = mix(0.45, 0.1, gh);
     m.clearcoat = 0.08 * (1 - gh);
-    part.rim.value = mix(0.5, 0.15, gh) + 0.3 * ch;
+    part.rim.value = (mix(0.5, 0.15, gh) + 0.3 * ch) * (1 - gone);
+    m.envMapIntensity *= 1 - gone;
     return;
   }
   // Opaque chrome sits in the buffer that glass refracts, so it shows through the bodywork.
@@ -92,4 +93,5 @@ export function applyLook(part: { mat: THREE.MeshPhysicalMaterial; rim: { value:
   m.specularIntensity = ch + gl * 0.22 + gh * 0.08;
   m.clearcoat = gl * 0.35;
   part.rim.value = ch * 0.1 + gl * 0.35 + gh * 0.16;
+  if (gone > 0) { m.envMapIntensity *= 1 - gone; m.specularIntensity *= 1 - gone; m.clearcoat *= 1 - gone; part.rim.value *= 1 - gone; m.color.lerp(_c.set('#ffffff'), gone); }
 }

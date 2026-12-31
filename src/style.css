@@ -33,6 +33,9 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
 .vignette { display: none; z-index: 1; background: radial-gradient(110% 85% at 50% 45%, transparent 45%, rgba(4, 2, 9, 0.82) 100%); }
 .live.ready #stage, .live .vignette { display: block; }
 .live #stage { display: block; opacity: 0; transition: opacity 0.9s ease; }
+/* Cutting to a far section from the menu: out quickly, back in gently. */
+.live main { transition: opacity 0.45s ease; }
+.live.is-jumping :is(main, #stage), .is-jumping :is(.lead, .skills) { opacity: 0 !important; transition: opacity 0.22s ease; }
 .live.ready #stage { opacity: 1; }
 
 /* Wordmark sits in the top-left slot of every cover. */
@@ -158,7 +161,7 @@ article li { padding-left: 0.9rem; border-left: 1px solid rgba(178, 150, 255, 0.
   .cover--hero::before { inset: 0 0 -30svh; background: linear-gradient(to top, rgba(6, 4, 13, 0), rgba(6, 4, 13, 0.7) 32%, rgba(6, 4, 13, 0) 58%); }
 
   /* Room between things. A stretch with no text at all separates two sections; only the car moves there. */
-  .live .cover:not(.cover--hero) { margin-top: 30svh; padding-block: 7.5rem 4rem; }
+  .live .cover:not(.cover--hero) { margin-top: 42svh; padding-block: 7.5rem 4rem; }
   .cover:not(.cover--hero) .body { gap: clamp(2.75rem, 9svh, 5.5rem); }
   /* Projects, Experience and Leadership take one entry at a time. Each holds still for `--hold` of scrolling
      (src/sections.ts wraps it in .hold), and the car turns to the next one's logo in the stretch between. */
@@ -168,11 +171,12 @@ article li { padding-left: 0.9rem; border-left: 1px solid rgba(178, 150, 255, 0.
   .hold::after { content: ''; display: block; height: var(--hold); } /* not padding: sticking stops at the padding */
   .hold > :is(article, .sheet) { position: sticky; }
   .live .head + .hold { margin-top: 9svh; }
-  .live .cover:has(.hold) { padding-bottom: 26svh; } /* the car leaves for the next section once the last entry has let go */
+  .live .cover:has(.hold) { padding-bottom: 30svh; } /* the car leaves for the next section once the last entry has let go */
+  .live #contact { margin-top: 40svh; } /* the longest swing of all, right round the car */
   /* One row open at a time; the rest wait as single lines. */
   .live #about .body { width: min(35rem, 100%); }
   .live #about .body > .lede { margin: 2rem 0 0; }
-  .live .hold:has(> .sheet) { --hold: 190svh; margin-top: 9svh; }
+  .live .hold:has(> .sheet) { --hold: 362svh; margin-top: 9svh; } /* four rows, then the steering wheel */
   .live .sheet { gap: 0; }
   .live .sheet article { grid-template-columns: 5.5rem 1fr; padding: 0.7rem 0; border-top: 1px solid rgba(178, 150, 255, 0.24); cursor: pointer; transition: grid-template-columns 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), padding 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
   .live .sheet article:last-child { border-bottom: 1px solid rgba(178, 150, 255, 0.24); }
@@ -194,6 +198,19 @@ article li { padding-left: 0.9rem; border-left: 1px solid rgba(178, 150, 255, 0.
   .lead .lead__edge { stroke: rgba(8, 5, 18, 0.8); stroke-width: 6; } /* keeps it readable over the chrome */
   .lead circle { fill: rgba(8, 5, 18, 0.82); stroke: var(--accent); stroke-width: 1.5; }
   .lead rect { fill: #fff; }
+  #about::before { opacity: calc(1 - var(--wheel, 0)); }
+  /* The skills round the steering wheel, placed by src/skills.ts. */
+  .skills { position: fixed; inset: 0; z-index: 3; visibility: hidden; pointer-events: none; }
+  .skills svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .skills path { fill: none; stroke: #c9b6ff; stroke-dasharray: 1; }
+  .skills__title, .skills__name { position: absolute; left: 0; top: 0; white-space: nowrap; }
+  .skills__title { font-size: 0.8rem; font-weight: 750; font-stretch: 118%; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+  .skills__name { padding: 0.3rem 0; font-size: clamp(1rem, 1.35vw, 1.3rem); font-weight: 650; line-height: 1.2; color: #ebe8f7; cursor: default; transition: color 0.2s ease; }
+  .skills__name.is-hot { color: #fff; }
+  .skills__group:not(.skills__group--below) > * { transform-origin: 0 0; }
+  .skills__group--below { position: absolute; left: 0; right: 0; display: flex; justify-content: center; gap: 0 clamp(0.9rem, 2.3vw, 2.4rem); padding-top: 1.7rem; }
+  .skills__group--below .skills__name { position: static; }
+  .skills__group--below .skills__title { left: 50%; translate: -50% 0; }
   #contact .body { gap: 2rem; }
   /* Nothing follows it, so its shading stops at the end of the page instead of adding blank space there. */
   #contact::before { bottom: 0; -webkit-mask-image: linear-gradient(transparent, #000 28svh); mask-image: linear-gradient(transparent, #000 28svh); }
@@ -280,6 +297,23 @@ article li { padding-left: 0.9rem; border-left: 1px solid rgba(178, 150, 255, 0.
 }
 @media (prefers-reduced-motion: reduce) { .rail, .rail__section, .rail__name { transition: none; } }
 
+/* Prompts (src/hints.ts): the same dark glass as the role cards, but smaller. */
+.hint {
+  position: fixed; z-index: 7; display: flex; align-items: center; gap: 0.55rem; margin: 0; padding: 0.5rem 0.85rem 0.5rem 0.7rem;
+  border: 1px solid rgba(178, 150, 255, 0.35); border-radius: 10px; background: rgba(10, 7, 22, 0.8); backdrop-filter: blur(10px);
+  font-size: 0.85rem; font-weight: 650; line-height: 1; white-space: nowrap; color: #ebe8f7;
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.35s ease, visibility 0.35s;
+}
+.hint.is-on { opacity: 1; visibility: visible; transition: opacity 0.6s ease; }
+.hint--hover { left: 0; top: 0; }
+.hint--hover i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent); animation: hint-ping 1.8s ease-out infinite; }
+@keyframes hint-ping { from { box-shadow: 0 0 0 0 rgba(178, 150, 255, 0.7); } 70%, to { box-shadow: 0 0 0 0.6rem rgba(178, 150, 255, 0); } }
+.hint--scroll { z-index: 21; left: 50%; bottom: 1.5rem; transform: translateX(-50%); }
+.hint--scroll.is-high { bottom: 3.6rem; } /* clear of the strip along the foot of the opening screen */
+.hint--scroll i, .opening__cue::before { width: 0.5rem; height: 0.5rem; margin: 0 0.15rem 0.2rem; border: solid var(--accent); border-width: 0 2px 2px 0; rotate: 45deg; animation: hint-down 1.6s ease-in-out infinite; }
+@keyframes hint-down { 0%, 100% { translate: 0 -0.12rem; } 50% { translate: 0 0.2rem; } }
+.is-jumping .hint { opacity: 0; }
+
 /* Role cards beside a hovered logo on the car (positioned by scene.ts). */
 .logo-cards { display: none; }
 .live .logo-cards { display: block; }
@@ -338,7 +372,9 @@ article[data-logo]:focus-visible { outline: 2px solid var(--accent); outline-off
 .opening__cue {
   position: absolute; left: var(--pad); bottom: max(var(--pad), env(safe-area-inset-bottom)); /* opposite Skip, clear of the car */
   font-size: 0.78rem; line-height: 2.75rem; font-weight: 700; font-stretch: 118%; letter-spacing: 0.08em; text-transform: uppercase; color: #dcdde3;
+  display: flex; align-items: center; gap: 0.6rem;
 }
+.opening__cue::before { content: ''; }
 /* Reduced motion: no donut, just the cover fading off the hero. */
 .intro-fade #opening { pointer-events: none; animation: opening-out 0.45s 0.05s ease forwards; }
 .intro-fade #opening > * { display: none; }

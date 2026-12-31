@@ -77,7 +77,7 @@ function opening() {
   document.addEventListener('focusin', (e) => { if (covered && cover.contains(e.target as Node)) toHero('instant'); }, { signal });
   // "Back to top" means the hero, not the start of the donut.
   document.addEventListener('click', (e) => {
-    if ((e.target as Element).closest?.('a[href="#top"]')) { e.preventDefault(); toHero('smooth'); }
+    if (!e.defaultPrevented && (e.target as Element).closest?.('a[href="#top"]')) { e.preventDefault(); toHero('smooth'); }
   }, { signal });
 
   // index.html drops the `intro` class if loading takes too long.
