@@ -94,11 +94,11 @@ export async function play(opts: IntroOptions) {
     const portrait = camera.aspect < 1;
     camera.fov = CAMERA.fov;
     const half = Math.tan((CAMERA.fov * DEG) / 2) * Math.min(1, camera.aspect);
-    // Starts tight on the parked car, and stays with it through the spin, easing back slightly as the smoke builds.
-    const wide = smoothstep(TIME.spinStart, TIME.spinStart + 1.9, t), frame = portrait ? CAMERA.framePortrait : CAMERA.frame;
-    const dist = (frame[0] + (frame[1] - frame[0]) * wide) / 2 / half;
+    // Opens on the whole ring, then pushes in on the car until the cut. The zoom is geometric, so it looks even.
+    const push = smoothstep(CAMERA.push[0], CAMERA.push[1], t), frame = portrait ? CAMERA.framePortrait : CAMERA.frame;
+    const dist = (frame[0] * Math.pow(frame[1] / frame[0], push)) / 2 / half;
     const el = CAMERA.elevation * DEG, az = CAMERA.azimuth * DEG;
-    const p = path.at(t), follow = CAMERA.follow[0] + (CAMERA.follow[1] - CAMERA.follow[0]) * smoothstep(TIME.spinStart, TIME.spinStart + 1.9, t);
+    const p = path.at(t), follow = CAMERA.follow[0] + (CAMERA.follow[1] - CAMERA.follow[0]) * push;
     look.copy(middle); look.x += (p.x - middle.x) * follow; look.z += (p.z - middle.z) * follow;
     eye.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).multiplyScalar(dist).add(look);
     camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(look);

@@ -77,3 +77,17 @@ save("rev", np.clip((1 - lum - 0.06) * 8, 0, 1), scale=4)
 # Within3: white lettering with a green bar. The bar is kept a little fainter, so it still reads as a second tone.
 within3 = np.asarray(Image.open(SRC / "within3.png").convert("RGBA")).astype(float) / 255
 save("within3", within3[..., 3] * np.where(within3[..., 0] < 0.5, 0.6, 1))
+
+# Earshot: already white dots on transparent; its one red dot becomes the same silver as the rest.
+save("earshot", np.asarray(Image.open(SRC / "earshot.png").convert("RGBA")).astype(float)[..., 3] / 255)
+
+# Formula Function: its f(x) wordmark, set in Geist Mono.
+save("formula-function", mask_from_light_bg(on_white(SRC / "formula-function.png"), 1))
+
+# Red Hat: the one-colour logo from its brand standards, where the hat band is left out and hat and name share a colour.
+# The source is the standards' clear-space figure, so its pale grey guides are dropped too.
+redhat = on_white(SRC / "red-hat.png")
+hat = np.clip((redhat[..., 0] - redhat[..., 1]) / 0.93, 0, 1)
+name = np.clip((0.7 - redhat.max(-1)) / 0.7, 0, 1)
+name[:, : np.where(hat.max(0) > 0.5)[0].max() + 4] = 0
+save("red-hat", np.maximum(hat, name))

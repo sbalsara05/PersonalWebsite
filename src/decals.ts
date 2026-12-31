@@ -13,7 +13,7 @@ import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 const FONT = "'Archivo Variable', 'Helvetica Neue', Arial, sans-serif";
 const SILVER = '#e6e5ee';
 
-type Decal = { shot: string; materials: THREE.Material[] };
+type Decal = { shot: string; materials: THREE.Material[]; id?: string }; // `id`: only shown while this logo is the one on show
 
 /**
  * A logo the visitor can hover to bring the camera round to it. `view` is the unit direction from the
@@ -178,9 +178,9 @@ function decalMaterial(tex: THREE.Texture, color: string, metalness: number, rou
   });
 }
 
-/** `skip` lists logos to leave off the car. */
-export async function addDecals(scene: THREE.Scene, car: THREE.Object3D, skip: string[] = []) {
-  const [, burrow, acm, wk, funnel, forge, rev, within3] = await Promise.all([
+/** `skip` lists logos to leave off the car. `still`: the tyre won't turn, so no logo on it may be upside down. */
+export async function addDecals(scene: THREE.Scene, car: THREE.Object3D, still = false, skip: string[] = []) {
+  const [, burrow, acm, wk, funnel, forge, rev, within3, earshot, fx, redHat] = await Promise.all([
     document.fonts.load(`800 64px ${FONT}`),
     loadImage('/logos/burrow.png'),
     loadImage('/logos/acm.png'),
@@ -189,6 +189,9 @@ export async function addDecals(scene: THREE.Scene, car: THREE.Object3D, skip: s
     loadImage('/logos/forge.png'),
     loadImage('/logos/rev.png'),
     loadImage('/logos/within3.png'),
+    loadImage('/logos/earshot.png'),
+    loadImage('/logos/formula-function.png'),
+    loadImage('/logos/red-hat.png'),
   ]);
   const byName = (re: RegExp) => {
     const out: THREE.Mesh[] = [];
@@ -219,8 +222,9 @@ export async function addDecals(scene: THREE.Scene, car: THREE.Object3D, skip: s
     const { tex, placed } = tyreTexture([
       { items: [{ img: burrow, id: 'burrow' }], angle: -Q, outward: true, band },
       { items: [{ img: forge, id: 'forge' }], angle: 0, outward: true, band },
-      { items: [{ img: rev, id: 'rev' }, { text: 'REV', id: 'rev' }], angle: Q, outward: false, band },
-      { items: [{ img: acm, id: 'acm' }], angle: Math.PI, outward: true, band: band * 1.1 },
+      // In the order the page takes them, so the wheel rolls a quarter turn from each to the next.
+      { items: [{ img: rev, id: 'rev' }, { text: 'REV', id: 'rev' }], angle: still ? Q : Math.PI, outward: !still, band },
+      { items: [{ img: acm, id: 'acm' }], angle: still ? Math.PI : Q, outward: true, band: band * 1.1 },
       dot(-Q / 2, true), dot(Q / 2, false), dot(Q * 1.5, false), dot(-Q * 1.5, true),
     ], outer, textR);
     const mat = decalMaterial(tex, SILVER, 0.75, 0.3);
@@ -314,13 +318,36 @@ export async function addDecals(scene: THREE.Scene, car: THREE.Object3D, skip: s
 
   if (mats.length) decals.push({ shot: 'experience', materials: mats });
 
+  // Projects: flat panels on the left of the car's front half, each with the logo's middle (y, z), its size in metres,
+  // how far out the panel is, and where the camera stands to read it.
+  const fronts: { id: string; art: HTMLImageElement; y: number; z: number; w: number; h: number; out: [number, number]; view: [number, number, number] }[] = still ? [] : [
+    { id: 'earshot', art: earshot, y: 0.478, z: 1.985, w: 0.6, h: 0.105, out: [0.1, 0.2], view: [1, 0.3, 0.62] }, // the side of the nose
+    { id: 'formula-function', art: fx, y: 0.475, z: 0.76, w: 0.6, h: 0.19, out: [0.15, 0.3], view: [1, 0.2, -0.08] }, // beside the driver's legs
+    { id: 'dicom', art: redHat, y: 0.243, z: 2.265, w: 0.37, h: 0.1, out: [0.75, 0.9], view: [1, 0.24, 0.42] }, // the front wing's endplate
+  ];
+  for (const f of fronts) {
+    ray.set(new THREE.Vector3(3, f.y, f.z), new THREE.Vector3(-1, 0, 0));
+    const hit = ray.intersectObjects(all, false)[0];
+    if (!hit || hit.point.x < f.out[0] || hit.point.x > f.out[1]) { console.warn(`[decals] no panel for ${f.id}`, hit?.point.x); continue; }
+    const mat = decalMaterial(logoTexture(f.art, f.w, f.h), SILVER, 0.35, 0.35), centre = new THREE.Vector3(hit.point.x, f.y, f.z);
+    const meshes = project(scene, all, centre, FROM_LEFT, new THREE.Vector3(f.w, f.w, 0.1), mat);
+    if (!meshes.length) continue;
+    // Beside the driver's legs is behind the text during the other two entries, so it comes and goes.
+    decals.push({ shot: 'projects', materials: [mat], id: f.id === 'formula-function' ? f.id : undefined });
+    const { lw, lh } = logoSize(f.art, f.w, f.h);
+    spots.push({
+      id: f.id, shot: 'projects', meshes, center: centre, view: new THREE.Vector3(...f.view).normalize(),
+      right: new THREE.Vector3(0, 0, -1), up: new THREE.Vector3(0, 1, 0), width: lw, height: lh, sx: -0.2, roll: 0,
+    });
+  }
+
   return { decals, spots };
 }
 
 /** Fades each cover's artwork with how much of that cover is on screen (0..1 per shot id). */
-export function setDecalWeights(decals: Decal[], weight: (shot: string) => number) {
+export function setDecalWeights(decals: Decal[], weight: (shot: string) => number, onShow: (id: string) => number) {
   for (const d of decals) {
-    const w = weight(d.shot);
+    const w = weight(d.shot) * (d.id ? onShow(d.id) : 1);
     for (const m of d.materials) { m.opacity = w; m.visible = w > 0.001; }
   }
 }

@@ -3,6 +3,7 @@ import { addDecals, setDecalWeights, type Spot } from './decals';
 import { makeFloor } from './floor';
 import { applyLook, makeMaterial, REGION } from './look';
 import { HERO_CHROME, HIDDEN, RUBBER, loadCar } from './model';
+import { holdOf } from './sections';
 import { makeEnvironment } from './studio';
 
 const DEG = Math.PI / 180;
@@ -30,7 +31,7 @@ const SHOTS: Shot[] = [
   // cover lights a box around the wing instead of relying on the DRS node names alone.
   { id: 'experience', focus: /^(DRS_MAIN|DRS_3|Object003)$/, region: [[-0.64, 0.4, -2.62], [0.64, 1.2, -1.9]], az: 140, el: 17, roll: 0, fit: 0.92, shift: [0.24, 0.06] },
   { id: 'leadership', focus: /^(HUB_LF|SUP_(UPPER|LOWER|MIDDLE)_LF)$/, frame: /^HUB_LF$/, az: 96, el: 9, roll: 0, fit: 0.92, shift: [-0.2, -0.04] },
-  { id: 'about', focus: /^(COCKPIT_HR|STEER_HR)$/, az: 170, el: 48, roll: 0, fit: 0.85, shift: [0.2, 0] },
+  { id: 'about', focus: /^(COCKPIT_HR|STEER_HR)$/, az: 170, el: 48, roll: 0, fit: 0.85, shift: [0.245, 0] },
   // Head-on, low to the floor. 360 rather than 0 so the camera swings round the car from the shot before.
   { id: 'contact', focus: null, az: 360, el: 4.5, roll: 0, fit: 0.56, shift: [-0.21, -0.01] },
 ];
@@ -153,7 +154,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
   };
 
   // The phone still of Experience is cropped to the rear wing, which would cut the engine cover's logo in half.
-  const { decals, spots } = await addDecals(scene, car, opts.capture && innerWidth < innerHeight ? ['within3'] : []);
+  const { decals, spots } = await addDecals(scene, car, opts.capture, opts.capture && innerWidth < innerHeight ? ['within3'] : []);
   // Glossy floor under the car; its reflection fills the dark band below each shot.
   const carBox = new THREE.Box3().setFromObject(car);
   const floor = makeFloor(carBox.getCenter(new THREE.Vector3()));
@@ -227,19 +228,27 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
   /**
    * Sections that take their entries one at a time, turning the car to each one's logo as it scrolls in.
    * `room` is how far back to stand (1 = as tight as hovering the logo; the tyre's are set so it stays one size); `turn` is where the wheel is, in
-   * degrees, rolling forwards; `sy` shifts the logo down the window. A stop with no logo uses the section's own shot. `swing` is where the next entry's top is on
-   * screen (fractions of the window) when the move toward it finishes and starts.
+   * degrees, rolling forwards; `sy` shifts the logo down the window. A stop with no logo uses the section's own shot. The car
+   * stays put while an entry holds still, and moves between one entry letting go and the next arriving.
    */
   type Stop = { logo?: string; room?: number; turn?: number; sy?: number };
   const tours = [
-    { shot: 'experience', swing: [0.58, 1.04], entries: ['funnel', 'wolters-kluwer', 'within3'], stops: [{ logo: 'funnel', room: 1.9 }, {}, { logo: 'within3', room: 1.45 }] as Stop[] },
-    // Rev is lettered to read at the bottom of the tyre, so the wheel rolls all the way round for it.
-    { shot: 'leadership', swing: [0.6, 0.96], entries: ['burrow', 'forge', 'acm', 'rev'], stops: [{ logo: 'burrow', room: 1.12, turn: 0, sy: -0.15 }, { logo: 'forge', room: 1.65, turn: 90, sy: -0.15 }, { logo: 'acm', room: 2.85, turn: 270, sy: -0.15 }, { logo: 'rev', room: 1.42, turn: 360, sy: 0.12 }] as Stop[] },
+    { shot: 'projects', entries: ['earshot', 'formula-function', 'dicom'], stops: [{ logo: 'earshot', room: 1.75 }, { logo: 'formula-function', room: 1.7 }, { logo: 'dicom', room: 2 }] as Stop[] },
+    { shot: 'experience', entries: ['funnel', 'wolters-kluwer', 'within3'], stops: [{ logo: 'funnel', room: 1.9 }, {}, { logo: 'within3', room: 1.45 }] as Stop[] },
+    { shot: 'leadership', entries: ['burrow', 'forge', 'acm', 'rev'], stops: [{ logo: 'burrow', room: 1.12, turn: 0, sy: -0.15 }, { logo: 'forge', room: 1.65, turn: 90, sy: -0.15 }, { logo: 'acm', room: 2.85, turn: 180, sy: -0.15 }, { logo: 'rev', room: 1.42, turn: 270, sy: -0.15 }] as Stop[] },
   ].map((tour) => ({
     ...tour, at: 0,
-    els: tour.entries.map((id) => document.querySelector<HTMLElement>(`#${tour.shot} article[data-logo="${id}"]`)),
+    /** The scroll positions each move runs between. Measured again whenever the page changes height. */
+    moves: [] as [number, number][],
+    measure() {
+      const all = [...document.querySelectorAll<HTMLElement>(`#${tour.shot} article`)];
+      this.moves = tour.entries.slice(1).flatMap((id) => {
+        const n = all.findIndex((el) => el.dataset.logo === id), from = holdOf(all[n - 1] ?? null), to = holdOf(all[n] ?? null);
+        return from && to ? [[from.end, to.start - innerHeight * 0.06] as [number, number]] : [];
+      });
+    },
     /** How far through the stops the scroll is: 0 = the first, 1.5 = halfway from the second to the third. */
-    now() { return this.els.slice(1).reduce((n, el) => n + (el ? 1 - step(this.swing[0], this.swing[1], el.getBoundingClientRect().top / innerHeight) : 0), 0); },
+    now() { return this.moves.reduce((n, [from, to]) => n + step(from, to, scrollY), 0); },
   }));
   const cur: Pose = { ...poses[0], target: poses[0].target.clone() };
   let curP = 0;
@@ -318,7 +327,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     setDecalWeights(decals, (id) => {
       const k = SHOTS.findIndex((s) => s.id === id);
       return k === i ? 1 - t : k === i + 1 ? t : 0;
-    });
+    }, (id) => Math.min(1, lit.reduce((sum, [n, amt]) => sum + (spots[n].id === id ? amt * 1.4 : 0), 0)));
     if (regK >= 0) { REGION.min.value.set(...SHOTS[regK].region![0]); REGION.max.value.set(...SHOTS[regK].region![1]); }
 
     // Blend each part between chrome, glass and ghost.
@@ -335,6 +344,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
 
   let last = performance.now();
   let running = true, paused = false, queued = false;
+  let lastY = scrollY, scrolled = -Infinity, byPointer = false;
   const frame = (now: number) => {
     queued = false;
     if (!running || paused) return;
@@ -342,6 +352,10 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
     curP += (progress() - curP) * (1 - Math.exp(-dt * 7));
     for (const tour of tours) tour.at += (tour.now() - tour.at) * (1 - Math.exp(-dt * 7));
+    if (scrollY !== lastY) { // scrolling lets go of a hovered logo, so one rolling past under the cursor can't grab the camera
+      lastY = scrollY; scrolled = now;
+      if (byPointer) setFocus(null);
+    }
     if (focusIdx >= 0 && weightOf(spots[focusIdx].shot) < 0.6) setFocus(null); // scrolled away
     // Swing back out before moving to a different logo.
     const want = focusIdx >= 0 && focusIdx === shownIdx ? 1 : 0;
@@ -349,7 +363,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     if (focusAmt < 0.02 && shownIdx !== focusIdx) { shownIdx = focusIdx; if (shownIdx < 0) focusAmt = 0; }
     apply(curP);
     renderer.render(scene, camera);
-    placeCards();
+    placeCards(); placeLead(dt);
     wake();
   };
   const wake = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
@@ -416,14 +430,46 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     }
   }
 
+  // About: a line from the open row of the spec sheet to a part of the car, drawn like a cutaway's callout.
+  const sheet = document.querySelector<HTMLElement>('.sheet');
+  // The headrest by the ear, front suspension, the tub, the seat, the wheel's buttons. Car space, metres.
+  const PARTS = [[0.12, 0.72, -0.05], [0.47, 0.42, 1.36], [0.02, 0.62, 0.86], [0.02, 0.42, 0.24], [0.05, 0.585, 0.46]].map((p) => new THREE.Vector3(...p));
+  const lead = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  lead.classList.add('lead'); lead.setAttribute('aria-hidden', 'true');
+  lead.innerHTML = '<path pathLength="1" class="lead__edge"/><path pathLength="1"/><circle r="11"/><rect x="-4" y="-4" width="8" height="8"/>';
+  document.body.append(lead);
+  const [leadEdge, leadLine, leadRing, leadDot] = lead.children as unknown as SVGElement[];
+  let leadRow: Element | null = null, drawn = 0;
+  function placeLead(dt: number) {
+    const row = sheet?.querySelector('.is-open') ?? null, r = row?.getBoundingClientRect();
+    if (row !== leadRow) { leadRow = row; drawn = 0; }
+    const settled = weightOf('about') > 0.97 && !!r && r.top > 60 && r.bottom < innerHeight + 40;
+    drawn = settled ? Math.min(1, drawn + dt / 0.7) : Math.max(0, drawn - dt / 0.2);
+    lead.style.opacity = String(Math.min(1, drawn * 4));
+    if (!row || !r || drawn <= 0) return;
+    corner.copy(PARTS[[...row.parentElement!.children].indexOf(row)]).project(camera);
+    const x = (corner.x * 0.5 + 0.5) * innerWidth, y = (-corner.y * 0.5 + 0.5) * innerHeight;
+    const y0 = r.top + 0.5, x0 = r.right, bend = x - Math.min(Math.abs(y - y0), Math.max(0, x - x0 - 24)); // along the row's rule, then down or up at 45 degrees
+    const e = ease(drawn), on = ease(Math.max(0, (drawn - 0.75) / 0.25));
+    for (const line of [leadEdge, leadLine]) { line.setAttribute('d', `M${r.left} ${y0}H${bend}L${x} ${y}`); line.style.strokeDashoffset = String(1 - e); }
+    leadRing.setAttribute('transform', `translate(${x} ${y}) scale(${2 - on})`); leadRing.style.opacity = String(on);
+    leadDot.setAttribute('transform', `translate(${x} ${y}) rotate(45)`); leadDot.style.opacity = String(on);
+  }
+
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
+  let at = { x: -99, y: -99 }; // where the cursor last was
   const root = document.documentElement;
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
+    // Browsers report a move when the page scrolls under a resting cursor. Only a real one counts.
+    const far = Math.hypot(e.clientX - at.x, e.clientY - at.y);
+    if (performance.now() - scrolled < 300) { at = { x: e.clientX, y: e.clientY }; return; }
+    if (focusIdx < 0 && far < 4) return;
+    at = { x: e.clientX, y: e.clientY };
+    byPointer = true;
     const target = e.target as Element;
-    const tagged = target.closest?.('[data-logo]') as HTMLElement | null;
-    if (tagged) { root.style.cursor = ''; setFocus(tagged.dataset.logo!); return; }
+    if (target.closest?.('.logo-card')) { root.style.cursor = ''; return; }
     // Over the text column, the wordmark or the title: let go.
     if (target.closest?.('.body, .title, .bar, .wordmark, .strip')) { root.style.cursor = ''; setFocus(null); return; }
     ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -450,7 +496,7 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
   // Keyboard: tabbing to a role in the text frames its logo too.
   document.addEventListener('focusin', (e) => {
     const el = (e.target as Element).closest?.('[data-logo]') as HTMLElement | null;
-    if (el) setFocus(el.dataset.logo!);
+    if (el) { byPointer = false; setFocus(el.dataset.logo!); }
   });
   document.addEventListener('focusout', (e) => {
     if ((e.target as Element).closest?.('[data-logo]')) setFocus(null);
@@ -461,6 +507,9 @@ export async function start(canvas: HTMLCanvasElement, opts: { capture: boolean 
     running = !document.hidden;
     if (running) { last = performance.now(); wake(); }
   });
+  const measure = () => { for (const tour of tours) tour.measure(); };
+  measure();
+  new ResizeObserver(measure).observe(document.body); // late fonts, the intro's scroll length coming off, a resize
   curP = progress(); for (const tour of tours) tour.at = tour.now();
   wake();
   // The intro pauses this scene while it covers the page, so the two never compete for the GPU.

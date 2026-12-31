@@ -111,6 +111,17 @@ article strong { font-weight: 650; color: #f3f3f6; }
 article ul { list-style: none; padding: 0; display: grid; gap: 0.8rem; }
 article li { padding-left: 0.9rem; border-left: 1px solid rgba(178, 150, 255, 0.45); }
 
+/* About's spec sheet: a big figure per row, like the numbers page of a race programme. */
+.sheet { display: grid; gap: 2.75rem; }
+.sheet article { display: grid; grid-template-columns: 11.5rem 1fr; column-gap: 1.5rem; align-items: baseline; }
+.sheet .figure { grid-row: 1 / span 2; color: inherit; }
+.figure span {
+  display: block; width: fit-content; padding-right: 0.12em; font-size: 3.5rem; font-weight: 900; font-style: italic; font-stretch: 125%; line-height: 0.95; letter-spacing: -0.03em; text-transform: uppercase;
+  background: linear-gradient(176deg, #fff 22%, #a7a3bd 49%, #6d5cb0 52%, #e9e7f2 88%); -webkit-background-clip: text; background-clip: text; color: transparent; /* chrome with a horizon in it */
+}
+.figure small { display: block; margin-top: 0.45rem; font-size: 0.75rem; font-weight: 700; font-stretch: 115%; line-height: 1.2; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); }
+.sheet .more { grid-column: 2; }
+
 .stack { display: grid; gap: 0.5rem; font-size: 0.9rem; }
 .stack div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.75rem; }
 .stack dt { color: var(--dim); }
@@ -149,14 +160,40 @@ article li { padding-left: 0.9rem; border-left: 1px solid rgba(178, 150, 255, 0.
   /* Room between things. A stretch with no text at all separates two sections; only the car moves there. */
   .live .cover:not(.cover--hero) { margin-top: 30svh; padding-block: 7.5rem 4rem; }
   .cover:not(.cover--hero) .body { gap: clamp(2.75rem, 9svh, 5.5rem); }
-  /* Experience and Leadership take one entry per screen. The car turns to each one's logo in the stretch between. */
-  .live :is(#experience, #leadership) .body { gap: 0; }
-  .live #experience article { margin-top: 36svh; }
-  .live #experience article[data-logo='funnel'] + article { margin-top: 62svh; }
-  .live #experience article[data-logo='within3'] { margin-top: 48svh; }
-  .live #leadership article { margin-top: 48svh; }
-  .live #leadership { padding-bottom: 22svh; }
-  .live :is(#experience, #leadership) .head + article { margin-top: 9svh; }
+  /* Projects, Experience and Leadership take one entry at a time. Each holds still for `--hold` of scrolling
+     (src/sections.ts wraps it in .hold), and the car turns to the next one's logo in the stretch between. */
+  .live .cover { --hold: 60svh; }
+  .live .body:has(> .hold) { gap: 0; }
+  .hold { margin-top: 24svh; }
+  .hold::after { content: ''; display: block; height: var(--hold); } /* not padding: sticking stops at the padding */
+  .hold > :is(article, .sheet) { position: sticky; }
+  .live .head + .hold { margin-top: 9svh; }
+  .live .cover:has(.hold) { padding-bottom: 26svh; } /* the car leaves for the next section once the last entry has let go */
+  /* One row open at a time; the rest wait as single lines. */
+  .live #about .body { width: min(35rem, 100%); }
+  .live #about .body > .lede { margin: 2rem 0 0; }
+  .live .hold:has(> .sheet) { --hold: 190svh; margin-top: 9svh; }
+  .live .sheet { gap: 0; }
+  .live .sheet article { grid-template-columns: 5.5rem 1fr; padding: 0.7rem 0; border-top: 1px solid rgba(178, 150, 255, 0.24); cursor: pointer; transition: grid-template-columns 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), padding 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .live .sheet article:last-child { border-bottom: 1px solid rgba(178, 150, 255, 0.24); }
+  .live .figure span { font-size: 1.35rem; opacity: 0.6; transition: font-size 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.3s ease; }
+  .live .figure small { height: 0; margin: 0; opacity: 0; overflow: hidden; white-space: nowrap; transition: opacity 0.3s ease; }
+  .live .sheet h3 { font-size: 1.15rem; color: #a5a2b5; transition: font-size 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), color 0.3s ease; }
+  .live .sheet article:hover h3 { color: #f3f3f6; }
+  .live .more { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.25s ease; }
+  .live .more > div { min-height: 0; overflow: hidden; }
+  .live .sheet .is-open { grid-template-columns: 11rem 1fr; padding: 1.3rem 0; cursor: default; }
+  .live .is-open .figure span { font-size: 3.5rem; opacity: 1; }
+  .live .is-open .figure small { height: auto; margin-top: 0.45rem; opacity: 1; white-space: normal; }
+  .live .sheet .is-open h3 { font-size: 1.7rem; color: #f3f3f6; }
+  .live .is-open .more { grid-template-rows: 9.6rem; opacity: 1; transition: grid-template-rows 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.35s 0.15s ease; }
+  .live .is-open .stack { padding-top: 0.6rem; }
+  /* The line from the open row to its part of the car. */
+  .lead { position: fixed; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+  .lead path { fill: none; stroke: #c9b6ff; stroke-width: 1.75; stroke-dasharray: 1; }
+  .lead .lead__edge { stroke: rgba(8, 5, 18, 0.8); stroke-width: 6; } /* keeps it readable over the chrome */
+  .lead circle { fill: rgba(8, 5, 18, 0.82); stroke: var(--accent); stroke-width: 1.5; }
+  .lead rect { fill: #fff; }
   #contact .body { gap: 2rem; }
   /* Nothing follows it, so its shading stops at the end of the page instead of adding blank space there. */
   #contact::before { bottom: 0; -webkit-mask-image: linear-gradient(transparent, #000 28svh); mask-image: linear-gradient(transparent, #000 28svh); }
@@ -200,6 +237,11 @@ article li { padding-left: 0.9rem; border-left: 1px solid rgba(178, 150, 255, 0.
   /* A rule and some air between entries. */
   .body article, .stack { padding: 1.9rem 0; border-top: 1px solid rgba(178, 150, 255, 0.22); }
   .head + article { border-top: 0; }
+  .sheet { gap: 0; }
+  .sheet article { grid-template-columns: 1fr; }
+  .sheet :is(.figure, .more) { grid-area: auto; }
+  .sheet h3 { margin-top: 1rem; }
+  .sheet .stack { padding: 0.9rem 0 0; border: 0; }
   #contact .body { gap: 1.25rem; }
   .strip { position: static; grid-template-columns: 1fr; gap: 0.5rem; padding: 2rem var(--pad) 0; }
   .strip span, .strip a + span { grid-column: 1; }
@@ -262,7 +304,7 @@ article[data-logo]:focus-visible { outline: 2px solid var(--accent); outline-off
 
 /* Opening donut: a cover over the finished page, scrubbed by the scroll. The hero is pinned under it for
    the length of the track, so it fades in through the smoke in its final place. */
-.intro .track { height: 540svh; }
+.intro .track { height: 760svh; }
 .intro .cover--hero { position: sticky; top: 0; }
 #opening { display: none; position: fixed; inset: 0; z-index: 20; background: var(--ink); }
 .intro #opening, .intro-fade #opening { display: block; }
@@ -291,7 +333,8 @@ article[data-logo]:focus-visible { outline: 2px solid var(--accent); outline-off
 @keyframes load-in { to { opacity: 1; } }
 @keyframes load-run { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 /* The name and a cue to scroll, up front; both go as soon as the car does. Placed exactly over the hero's own. */
-.opening__title { position: absolute; inset: 0; pointer-events: none; }
+/* The shade keeps the white track edge from running through the name. */
+.opening__title { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(5, 3, 9, 0.9), rgba(5, 3, 9, 0.72) 13rem, transparent 21rem); }
 .opening__cue {
   position: absolute; left: var(--pad); bottom: max(var(--pad), env(safe-area-inset-bottom)); /* opposite Skip, clear of the car */
   font-size: 0.78rem; line-height: 2.75rem; font-weight: 700; font-stretch: 118%; letter-spacing: 0.08em; text-transform: uppercase; color: #dcdde3;

@@ -36,15 +36,15 @@ export const SCRUB = {
   beats: [
     [0, 0],
     [0.03, TIME.smokeStart],
-    [0.5, TIME.cut], // the donuts: about one turn per screen of scrolling
-    [0.68, TIME.full],
-    [0.71, TIME.clear], // the hero fades in from here...
-    [0.87, TIME.clear + 0.6],
-    [0.96, TIME.cleared], // ...to here
+    [0.57, TIME.cut], // the donuts: about a screen and a half of scrolling per turn
+    [0.74, TIME.full],
+    [0.765, TIME.clear], // the hero fades in from here...
+    [0.89, TIME.clear + 0.6],
+    [0.965, TIME.cleared], // ...to here
     [1, TIME.end],
   ] as [number, number][],
-  titleOut: [0.012, 0.07], // the name and "Scroll" fade over this stretch
-  follow: 14, // how tightly it tracks the scroll: higher = more direct
+  titleOut: [0.01, 0.05], // the name and "Scroll" fade over this stretch
+  follow: 9, // how tightly it tracks the scroll: higher = more direct
   idle: 1, // how much the smoke keeps churning while you're not scrolling
 };
 
@@ -69,11 +69,13 @@ export const CAMERA = {
   elevation: 70, // degrees above the ground
   azimuth: 28, // degrees round from the straight, so the lines run diagonally
   fov: 30,
-  // Metres of track across the shorter side of the window: [on the parked car, once the ring has formed].
-  // Smaller = closer. The ring is about 13 m across, so most of it is out of frame on purpose.
-  frame: [6.5, 7.3] as const,
-  framePortrait: [6.0, 7.0] as const,
-  follow: [0.92, 0.74] as const, // how much the camera stays on the car rather than the ring's middle, same two moments
+  // The overhead shot opens wide on the whole ring and pushes in on the car, tightest right at the cut.
+  // Metres of track across the shorter side of the window: [wide, at the cut]. Smaller = closer.
+  // The ring is about 13 m across.
+  frame: [15.5, 5.6] as const,
+  framePortrait: [12.5, 5.4] as const,
+  follow: [0.3, 0.94] as const, // how much the camera stays on the car rather than the ring's middle, same two moments
+  push: [0.8, 3.0] as const, // seconds in TIME when the push-in starts and lands
   shake: 1,
   // Onboard, in car space: the T-cam, on the centre line above the airbox, looking down over the helmet.
   onboard: {
