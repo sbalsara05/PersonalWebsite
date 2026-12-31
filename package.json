@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "standin": "node scripts/make-standin.mjs",
-    "frames": "node scripts/frames.mjs"
+    "frames": "node scripts/frames.mjs",
+    "social": "node scripts/social.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
